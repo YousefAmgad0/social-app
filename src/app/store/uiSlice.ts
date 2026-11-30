@@ -6,8 +6,18 @@ interface UiState {
   theme: Theme
 }
 
+function getInitialTheme(): Theme {
+  const savedTheme = localStorage.getItem('theme')
+
+  if (savedTheme === 'dark' || savedTheme === 'light') {
+    return savedTheme
+  }
+
+  return 'light'
+}
+
 const initialState: UiState = {
-  theme: 'light',
+  theme: getInitialTheme(),
 }
 
 const uiSlice = createSlice({
