@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useLayoutEffect } from 'react'
 
 import AppRouter from '@/app/router/AppRouter'
 import { useAppSelector } from '@/app/store/hooks'
@@ -6,7 +6,7 @@ import { useAppSelector } from '@/app/store/hooks'
 function App() {
   const theme = useAppSelector((state) => state.ui.theme)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark')
 
     localStorage.setItem('theme', theme)

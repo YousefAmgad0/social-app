@@ -4,6 +4,7 @@ type Theme = 'light' | 'dark'
 
 interface UiState {
   theme: Theme
+  isSidebarOpen: boolean
 }
 
 function getInitialTheme(): Theme {
@@ -18,6 +19,7 @@ function getInitialTheme(): Theme {
 
 const initialState: UiState = {
   theme: getInitialTheme(),
+  isSidebarOpen: false,
 }
 
 const uiSlice = createSlice({
@@ -30,9 +32,16 @@ const uiSlice = createSlice({
     toggleTheme: (state) => {
       state.theme = state.theme === 'light' ? 'dark' : 'light'
     },
+    toggleSidebar: (state) => {
+      state.isSidebarOpen = !state.isSidebarOpen
+    },
+    closeSidebar: (state) => {
+      state.isSidebarOpen = false
+    },
   },
 })
 
-export const { setTheme, toggleTheme } = uiSlice.actions
+export const { setTheme, toggleTheme, toggleSidebar, closeSidebar } =
+  uiSlice.actions
 
 export default uiSlice.reducer

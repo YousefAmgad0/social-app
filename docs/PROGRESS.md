@@ -211,6 +211,174 @@ When a request returns `401`:
 
 **Testing decision:** Automated tests were postponed to the dedicated Testing phase. No testing dependencies were installed during Day 2.
 
+### Day 3 — App Layout, Navigation & Theme Management
+
+**Status:** Completed
+
+Implemented the main authenticated application layout, responsive navigation, profile menu, and persistent theme behavior.
+
+#### 1. Application Routing Structure
+
+Updated `AppRouter` to organize the application routes using nested React Router layouts.
+
+- Protected pages are nested inside `ProtectedRoute` and `AppLayout`.
+- Guest pages are nested inside `GuestRoute` and `AuthLayout`.
+- The Not Found page remains outside both route guards.
+
+Protected routes:
+
+- `/` — Home
+- `/explore` — Explore
+- `/saved` — Saved Posts
+- `/profile` — My Profile
+- `/settings` — Settings
+
+Guest routes:
+
+- `/login` — Login
+- `/signup` — Signup
+
+Used React Router's `Outlet` to render the matched child route inside its parent layout.
+
+#### 2. AppLayout
+
+Created `src/layouts/AppLayout.tsx` as the shared layout for authenticated pages.
+
+Responsibilities:
+
+- Renders `AppSidebar` and `AppTopbar`.
+- Uses `Outlet` to display the currently selected protected page.
+- Retrieves the current user through `useRestoreSession`.
+- Reads the sidebar visibility state from Redux.
+- Displays a mobile backdrop when the sidebar is open.
+- Closes the sidebar when the user presses Escape.
+- Includes a Skip to content link for keyboard accessibility.
+
+#### 3. AppSidebar
+
+Created `src/layouts/components/AppSidebar.tsx`.
+
+Implemented the main navigation using React Router's `NavLink`.
+
+Navigation links:
+
+- Home
+- Explore
+- Saved Posts
+- My Profile
+- Settings
+
+Additional behavior:
+
+- Uses `NavLink`'s active state to highlight the current route.
+- Uses `end: true` for the Home route so it only matches `/`.
+- Supports responsive mobile drawer behavior.
+- Closes the drawer after selecting a navigation link.
+- Uses Lucide React icons, which were already installed in the project.
+
+#### 4. AppTopbar
+
+Created `src/layouts/components/AppTopbar.tsx`.
+
+Implemented:
+
+- Mobile navigation toggle.
+- Application logo on smaller screens.
+- Search field UI (visual only; search functionality is not implemented yet).
+- Notifications icon (visual only; notifications functionality is not implemented yet).
+- Profile menu displaying the current user's information.
+- My Profile and Settings navigation links.
+- Theme toggle.
+- Logout action using the existing `useLogout` hook.
+
+The profile menu uses local component state because its open/closed status is only needed inside `AppTopbar`.
+
+#### 5. Redux UI State
+
+Extended the existing `uiSlice` to manage shared UI state.
+
+The UI state now contains:
+
+```ts
+interface UiState {
+  theme: Theme
+  isSidebarOpen: boolean
+}
+```
+
+Implemented the following reducers:
+
+- `setTheme`: Sets a specific theme.
+- `toggleTheme`: Switches between light and dark mode.
+- `toggleSidebar`: Opens or closes the mobile sidebar.
+- `closeSidebar`: Closes the sidebar.
+
+The theme is initialized from `localStorage`, with `light` as the default when no valid saved value exists.
+
+Redux Toolkit and Immer allow the reducers to use simple state update syntax.
+
+#### 6. Theme Persistence & Synchronization
+
+Updated `main.tsx` and `App.tsx` to handle theme initialization and synchronization.
+
+**In `main.tsx`:**
+
+- Reads the saved theme before React's first render.
+- Adds or removes the `dark` class on the HTML element.
+- Helps prevent the page from briefly displaying the wrong theme on refresh.
+
+**In `App.tsx`:**
+
+- Reads the current theme from Redux using `useAppSelector`.
+- Uses `useLayoutEffect` to synchronize the HTML `dark` class with the Redux theme.
+- Saves theme changes to `localStorage`.
+- Re-runs the effect whenever the theme changes.
+
+This keeps Redux, the DOM, and `localStorage` synchronized.
+
+#### 7. Placeholder Pages
+
+Created the initial placeholder pages for the main application sections:
+
+- `HomePage`
+- `ExplorePage`
+- `SavedPostsPage`
+- `ProfilePage`
+- `SettingsPage`
+
+These pages establish the routing structure and will be expanded when their respective features are implemented.
+
+#### 8. Accessibility & Responsive Behavior
+
+Implemented several accessibility and responsive design practices:
+
+- Semantic HTML elements such as `header`, `main`, `aside`, and `nav`.
+- Accessible labels for icon-only buttons.
+- Visible keyboard focus styles.
+- Skip to content link.
+- Escape key support for closing the mobile sidebar.
+- Responsive sidebar and topbar layouts.
+
+#### 9. Validation
+
+- `npm run build` — Passed.
+- `npm run lint` — Passed.
+- Manual browser testing — Passed.
+
+Manual tests covered:
+
+- Desktop and mobile layout behavior.
+- Opening and closing the mobile sidebar.
+- Closing the sidebar using the backdrop and Escape key.
+- Navigation between protected pages.
+- Profile menu navigation.
+- Logout behavior.
+- Theme switching.
+- Theme persistence after refresh.
+- Direct access to protected routes while unauthenticated.
+
+**Build note:** The Vite chunk-size warning remains. The production build succeeds, and bundle optimization is still deferred.
+
 ---
 
 ## 4. Deferred Work
@@ -220,6 +388,9 @@ The following items are intentionally postponed:
 - Automated tests with Vitest and React Testing Library.
 - Bundle optimization and code splitting.
 - Any refresh-token implementation unless supported by the API documentation.
+- Search functionality.
+- Notifications functionality.
+- Actual feature implementation for the placeholder pages.
 
 ---
 
@@ -230,7 +401,8 @@ The following items are intentionally postponed:
 | Day 0 | Project Audit & Planning | Completed |
 | Day 1 | Project Foundation & Authentication Setup | Completed |
 | Day 2 | Session Restoration, Protected Routes & Axios Interceptors | Completed |
+| Day 3 | App Layout, Navigation & Theme Management | Completed |
 
-**Last completed milestone:** Day 2 — Authentication flow and route protection.
+**Last completed milestone:** Day 3 — App Layout, Navigation & Theme Management.
 
 **Next step:** Continue with the next planned development day without repeating completed work.
