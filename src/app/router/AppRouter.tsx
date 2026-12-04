@@ -15,6 +15,7 @@ import AuthLayout from '@/layouts/AuthLayout'
 
 import ProtectedRoute from '@/features/auth/components/ProtectedRoute'
 import GuestRoute from '@/features/auth/components/GuestRoute'
+import ChangePasswordPage from '@/features/auth/pages/ChangePasswordPage'
 
 function AppRouter() {
   return (
@@ -27,6 +28,10 @@ function AppRouter() {
           <Route path="/saved" element={<SavedPostsPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route
+            path="/settings/change-password"
+            element={<ChangePasswordPage />}
+          />
         </Route>
       </Route>
 

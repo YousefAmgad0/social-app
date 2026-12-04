@@ -19,7 +19,7 @@ The project focuses on implementing real-world frontend practices, including aut
 - React Hook Form
 - Zod
 - Sonner
-- Vitest + React Testing Library (planned for the Testing phase)
+- Vitest + React Testing Library
 
 ### API
 
@@ -379,13 +379,78 @@ Manual tests covered:
 
 **Build note:** The Vite chunk-size warning remains. The production build succeeds, and bundle optimization is still deferred.
 
+
+
+### Day 4 — Authentication Features, Settings & Testing
+
+**Status:** Completed
+
+Implemented the remaining planned authentication features, completed the Settings page, reviewed the authentication flow, and added focused automated tests.
+
+#### 1. Change Password
+
+- Implemented the Change Password feature using the documented API.
+- Added form validation for the current password, new password, and password confirmation.
+- Added validation to ensure the new password differs from the current password.
+- Added validation to ensure the confirmation matches the new password.
+- Tested the feature through the application successfully.
+
+#### 2. Profile Photo Upload
+
+- Implemented profile photo selection and upload using the documented API.
+- Connected the upload flow to the current user's profile.
+- Verified that the updated profile photo is reflected after a successful upload.
+- Verified that the selected file is cleared after a successful upload.
+- Tested the feature through the application successfully.
+
+#### 3. Settings Page
+
+- Implemented the Settings page.
+- Added the Change Password and Profile Photo Upload sections to the page.
+- Reused the existing authentication features rather than duplicating their logic.
+
+#### 4. Authentication Review
+
+Reviewed the main authentication implementation to verify how the pieces work together:
+
+- `useLogin`
+- `useRestoreSession`
+- `authService`
+- Axios instance and interceptors
+- `authSlice`
+- `tokenStorage`
+
+Also kept API request and response types in the dedicated `auth.types.ts` file rather than defining them inline in service functions.
+
+#### 5. Automated Tests
+
+Configured and used the existing Vitest and React Testing Library setup.
+
+Added tests for:
+
+- Login schema validation — 5 tests.
+- Change Password schema validation — 6 tests.
+- `ProtectedRoute` behavior — 3 tests.
+
+The existing test setup smoke test also passed.
+
+**Test results:**
+
+- `npm run test:run` — 4 test files passed, 15 tests passed.
+- `npm run lint` — Passed.
+- `npm run build` — Passed.
+
+**Build note:** Vite still reports a chunk-size warning because one generated JavaScript chunk exceeds 500 kB. The production build succeeds. Bundle optimization and code splitting remain deferred.
+
+---
+
+
 ---
 
 ## 4. Deferred Work
 
 The following items are intentionally postponed:
 
-- Automated tests with Vitest and React Testing Library.
 - Bundle optimization and code splitting.
 - Any refresh-token implementation unless supported by the API documentation.
 - Search functionality.
@@ -402,7 +467,8 @@ The following items are intentionally postponed:
 | Day 1 | Project Foundation & Authentication Setup | Completed |
 | Day 2 | Session Restoration, Protected Routes & Axios Interceptors | Completed |
 | Day 3 | App Layout, Navigation & Theme Management | Completed |
+| Day 4 | Authentication Features, Settings & Testing | Completed |
 
-**Last completed milestone:** Day 3 — App Layout, Navigation & Theme Management.
+**Last completed milestone:** Day 4 — Authentication Features, Settings & Testing.
 
-**Next step:** Continue with the next planned development day without repeating completed work.
+**Project stopping point:** Day 4 is the final planned development milestone for the current project scope.

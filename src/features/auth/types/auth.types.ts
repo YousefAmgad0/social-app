@@ -1,4 +1,3 @@
-
 export interface AuthUser {
   _id: string
   name: string
@@ -32,6 +31,16 @@ export interface AuthResponse {
   }
 }
 
+export interface ChangePasswordResponse {
+  success: boolean
+  message: string
+  data: {
+    token: string
+    tokenType: string
+    expiresIn: string
+  }
+}
+
 export interface ProfileResponse {
   success: boolean
   message: string
@@ -39,10 +48,22 @@ export interface ProfileResponse {
     user: ProfileUser
   }
 }
+export interface UploadProfilePhotoResponse {
+  success: boolean
+  message: string
+  data: {
+    photo: string
+    postId: string
+  }
+}
 
 export interface LoginCredentials {
   email: string
   password: string
+}
+export interface ChangePasswordCredentials {
+  password: string
+  newPassword: string
 }
 
 export interface SignupCredentials {
