@@ -1,4 +1,3 @@
-
 import PostCard from '@/features/posts/components/PostCard'
 import type { Post } from '@/features/posts/types/post.types'
 
@@ -8,11 +7,13 @@ interface PostListProps {
 
 function PostList({ posts }: PostListProps) {
   return (
-    <div className="space-y-4" aria-label="Posts list">
+    <ul className="space-y-4" aria-label="Posts list">
       {posts.map((post) => (
-        <PostCard key={post.id} post={post} />
+        <li key={post.id}>
+          <PostCard post={post} />
+        </li>
       ))}
-    </div>
+    </ul>
   )
 }
 

@@ -5,18 +5,28 @@ export interface PostAuthor {
   photo: string
 }
 
+export interface PostTopComment {
+  _id: string
+  content: string
+  commentCreator: PostAuthor
+  post: string
+  parentComment: null
+  likes: string[]
+  createdAt: string
+}
+
 export interface Post {
   _id: string
   id: string
-  body: string
+  body?: string
   image?: string
   privacy: string
   user: PostAuthor
-  sharedPost: unknown | null
+  sharedPost: unknown
   likes: string[]
   createdAt: string
   commentsCount: number
-  topComment: unknown | null
+  topComment: PostTopComment | null
   sharesCount: number
   likesCount: number
   isShare: boolean
