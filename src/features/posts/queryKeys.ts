@@ -1,4 +1,3 @@
-
 export const postsQueryKeys = {
   all: ['posts'] as const,
 
