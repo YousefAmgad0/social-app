@@ -37,8 +37,9 @@ export interface PostsPagination {
   currentPage: number
   numberOfPages: number
   limit: number
-  nextPage: number | null
   total: number
+  nextPage?: number
+  prevPage?: number
 }
 
 export interface GetPostsResponse {
@@ -48,6 +49,16 @@ export interface GetPostsResponse {
     posts: Post[]
   }
   meta: {
+    feedMode?: 'page'
     pagination: PostsPagination
   }
+}
+
+export type PostsSource = 'all' | 'following'
+
+export interface GetPostsParams {
+  source?: PostsSource
+  page?: number
+  limit?: number
+  hasImage?: boolean
 }

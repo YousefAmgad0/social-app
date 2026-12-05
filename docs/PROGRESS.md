@@ -34,17 +34,17 @@ The project focuses on implementing real-world frontend practices, including aut
 
 These decisions guide the implementation of the project.
 
-| Area | Decision |
-|---|---|
-| Server State | TanStack Query |
-| Client State | Redux Toolkit |
-| HTTP Client | Centralized Axios instance |
-| Authentication Token | localStorage |
-| Routing | React Router |
-| Forms | React Hook Form + Zod |
-| Styling | Tailwind CSS v4 |
-| Notifications | Sonner |
-| Project Structure | Feature-based architecture |
+| Area                 | Decision                   |
+| -------------------- | -------------------------- |
+| Server State         | TanStack Query             |
+| Client State         | Redux Toolkit              |
+| HTTP Client          | Centralized Axios instance |
+| Authentication Token | localStorage               |
+| Routing              | React Router               |
+| Forms                | React Hook Form + Zod      |
+| Styling              | Tailwind CSS v4            |
+| Notifications        | Sonner                     |
+| Project Structure    | Feature-based architecture |
 
 ### State Management
 
@@ -379,8 +379,6 @@ Manual tests covered:
 
 **Build note:** The Vite chunk-size warning remains. The production build succeeds, and bundle optimization is still deferred.
 
----
-
 ### Day 4 — Change Password, Profile Photo Upload, Settings & Auth Review
 
 **Status:** Completed
@@ -440,11 +438,9 @@ The existing test setup smoke test also ran as part of the full suite.
 
 **Build note:** Vite still reports that the generated JavaScript chunk is larger than 500 kB after minification (approximately 561 kB). This is a warning only; the production build succeeds. Bundle optimization and code splitting remain deferred.
 
-
-
 ### Day 5 — Home Feed & Posts Listing
 
-**Status:** Completed and verified
+**Status:** Completed
 
 Implemented the first-page Home Feed using the documented Get All Posts endpoint.
 
@@ -455,7 +451,7 @@ Implemented the first-page Home Feed using the documented Get All Posts endpoint
 - Added `getPosts` in `features/posts/services/postsService.ts`.
 - Added the feed query in `features/posts/hooks/useGetPosts.ts` using TanStack Query's `useQuery`.
 - Uses `postsQueryKeys.feed()` for the feed query key.
-- The implementation currently fetches the first page only. Infinite scrolling / pagination is not implemented in Day 5.
+- The implementation initially fetched the first page only. Pagination was added in Day 6.
 
 #### 2. Post Types & Observed API Response
 
@@ -501,7 +497,150 @@ Post-related types are defined in `src/features/posts/types/post.types.ts`.
 - `npm run build` — Passed, including TypeScript compilation.
 - `npm run test:run` — Passed (5 test files, 19/19 tests).
 
-**Build note:** Vite reports a JavaScript chunk of approximately 565.77 kB after minification, above the 500 kB warning threshold. This is a warning only; the production build succeeds. Bundle optimization and code splitting remain deferred.
+**Build note:** Vite reported a JavaScript chunk above the 500 kB warning threshold. This is a warning only; the production build succeeds. Bundle optimization and code splitting remain deferred.
+
+### Day 6 — Pagination, Feed Tabs, Refresh & Image Filter
+
+**Status:** Completed and verified
+
+Extended the Home Feed with pagination and separate feed modes while keeping server data managed by TanStack Query.
+
+#### 1. Feed Modes
+
+Implemented two feed tabs:
+
+- **For You:** Uses `GET /posts`.
+- **Following:** Uses `GET /posts/feed` with `only=following`.
+
+Each feed mode has a separate TanStack Query cache key, preventing the two feeds from sharing the same cached result.
+
+Created `FeedTabs.tsx` to provide accessible tab navigation between the two feeds.
+
+#### 2. Pagination & Load More
+
+Updated `useGetPosts` to use TanStack Query's `useInfiniteQuery`.
+
+- Starts fetching from page 1.
+- Sends the current `page` and `limit` to the posts service.
+- Uses `fetchNextPage` to request the next page.
+- Uses `hasNextPage` to determine whether another page is available.
+- Appends the fetched pages to the displayed feed using `flatMap`.
+
+The pagination logic supports both observed response cases:
+
+- When `nextPage` is present, it uses that value.
+- When `nextPage` is absent, it checks `currentPage` against `numberOfPages` and calculates the next page when appropriate.
+
+This fallback is based on the actual response structures tested through Postman.
+
+#### 3. Following Image Filter
+
+Added a **Posts with images** filter to the Following feed.
+
+- The filter is available only when the Following tab is active.
+- It sends `hasImage=true` to `/posts/feed`.
+- The filter is included in the query key so filtered and unfiltered Following feeds have separate cache entries.
+- The filter is not sent to `/posts`, because support for `hasImage` on that endpoint has not been verified.
+
+#### 4. Refresh Feed
+
+Added a Refresh action to the Home Feed.
+
+- Uses the active infinite query's `refetch`.
+- Keeps the currently displayed posts visible while refreshing.
+- Disables the refresh button and displays `Refreshing...` while a refetch is in progress.
+
+#### 5. Loading, Error & Empty States
+
+Kept the existing loading skeletons, error retry behavior, and empty states.
+
+The page also handles the active feed's posts and pagination state, including the loading state for fetching another page.
+
+Empty messages:
+
+- For You: `No posts yet.`
+- Following: `You're not following anyone yet.`
+
+#### 6. API Verification Through Postman
+
+The API behavior below was checked using actual Postman requests and responses, in addition to the documented Postman collection.
+
+**For You pagination**
+
+Request:
+
+```http
+GET /posts?page=2&limit=10
+```
+
+Observed response metadata:
+
+- `currentPage: 2`
+- `numberOfPages: 1180`
+- `limit: 10`
+- `nextPage: 3`
+- `prevPage: 1`
+- `total: 11797`
+
+This confirms page-based pagination for `/posts`.
+
+**Following feed**
+
+Request:
+
+```http
+GET /posts/feed?only=following&limit=10
+```
+
+The response returned page-based pagination metadata. In the observed response, `nextPage` was absent, so the implementation also supports the `currentPage` / `numberOfPages` fallback.
+
+**Following image filter**
+
+Request:
+
+```http
+GET /posts/feed?only=following&hasImage=true&limit=10
+```
+
+The request succeeded and returned a post containing an image. This confirms that `only=following` and `hasImage=true` work together on this endpoint.
+
+**Important API constraints:**
+
+- `GET /posts` is the For You source.
+- `GET /posts/feed?only=following` is the Following source.
+- The combined `only=following` and `hasImage=true` behavior was verified on `/posts/feed`.
+- `hasImage` support on `/posts` remains unverified and is not used there.
+- Do not assume undocumented parameters or response fields.
+
+#### 7. Automated Tests
+
+Updated `HomePage.test.tsx` to cover the Day 6 behavior.
+
+The tests cover:
+
+- Loading skeletons.
+- Initial loading error and retry.
+- Empty feed state.
+- Rendering loaded posts.
+- Switching to the Following feed.
+- Following empty state.
+- Enabling the image filter in Following.
+- Keeping posts visible during refresh.
+- Fetching and appending the next page.
+
+Removed a redundant Load More test after retaining the more complete test that verifies both the fetch action and the appended posts.
+
+**Full test result:** 5 test files passed, 24 tests passed.
+
+#### 8. Final Validation
+
+- `npm run test:run -- src/features/posts/pages/HomePage.test.tsx` — Passed (9/9 tests).
+- `npm run test:run` — Passed (5 test files, 24/24 tests).
+- `npm run lint` — Passed.
+- `npm run build` — Passed, including TypeScript compilation.
+- API requests for pagination and Following image filtering — Manually verified through Postman.
+
+**Build note:** Vite reports that the generated JavaScript chunk is `570.18 kB` after minification, exceeding the default 500 kB warning threshold. The production build succeeds. Bundle optimization and code splitting remain deferred.
 
 ---
 
@@ -514,20 +653,22 @@ The following items are intentionally postponed:
 - Search functionality.
 - Notifications functionality.
 - Actual feature implementation for the placeholder pages.
+- Comments, likes, bookmarks, and other post interactions until their planned implementation phase.
 
 ---
 
 ## 5. Current Project Status
 
-| Day | Description | Status |
-|---|---|---|
-| Day 0 | Project Audit & Planning | Completed |
-| Day 1 | Project Foundation & Authentication Setup | Completed |
-| Day 2 | Session Restoration, Protected Routes & Axios Interceptors | Completed |
-| Day 3 | App Layout, Navigation & Theme Management | Completed |
+| Day   | Description                                                   | Status    |
+| ----- | ------------------------------------------------------------- | --------- |
+| Day 0 | Project Audit & Planning                                      | Completed |
+| Day 1 | Project Foundation & Authentication Setup                     | Completed |
+| Day 2 | Session Restoration, Protected Routes & Axios Interceptors    | Completed |
+| Day 3 | App Layout, Navigation & Theme Management                     | Completed |
 | Day 4 | Change Password, Profile Photo Upload, Settings & Auth Review | Completed |
-| Day 5 | Home Feed & Posts Listing | Completed |
+| Day 5 | Home Feed & Posts Listing                                     | Completed |
+| Day 6 | Pagination, Feed Tabs, Refresh & Image Filter                 | Completed |
 
-**Last completed milestone:** Day 5 — Home Feed & Posts Listing.
+**Last completed milestone:** Day 6 — Pagination, Feed Tabs, Refresh & Image Filter.
 
-**Project status:** The planned work through Day 5 is complete.
+**Project status:** The planned work through Day 6 is complete.
