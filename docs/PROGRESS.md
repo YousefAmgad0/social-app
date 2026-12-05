@@ -379,71 +379,129 @@ Manual tests covered:
 
 **Build note:** The Vite chunk-size warning remains. The production build succeeds, and bundle optimization is still deferred.
 
+---
 
-
-### Day 4 — Authentication Features, Settings & Testing
+### Day 4 — Change Password, Profile Photo Upload, Settings & Auth Review
 
 **Status:** Completed
 
-Implemented the remaining planned authentication features, completed the Settings page, reviewed the authentication flow, and added focused automated tests.
+Implemented the remaining account-management features and completed an authentication review and testing pass.
 
 #### 1. Change Password
 
-- Implemented the Change Password feature using the documented API.
-- Added form validation for the current password, new password, and password confirmation.
-- Added validation to ensure the new password differs from the current password.
-- Added validation to ensure the confirmation matches the new password.
-- Tested the feature through the application successfully.
+- Implemented the Change Password flow using the documented API endpoint.
+- Added form validation with React Hook Form and Zod.
+- Kept the API request type in the dedicated `auth.types.ts` file as `ChangePasswordCredentials`.
+- Tested the change-password flow through the application successfully.
 
 #### 2. Profile Photo Upload
 
 - Implemented profile photo selection and upload using the documented API.
-- Connected the upload flow to the current user's profile.
-- Verified that the updated profile photo is reflected after a successful upload.
-- Verified that the selected file is cleared after a successful upload.
-- Tested the feature through the application successfully.
+- Verified the upload through the API and manually through the application.
+- Confirmed that the updated profile photo is displayed and the selected file state is cleared after a successful upload.
 
 #### 3. Settings Page
 
-- Implemented the Settings page.
-- Added the Change Password and Profile Photo Upload sections to the page.
-- Reused the existing authentication features rather than duplicating their logic.
+- Implemented the Settings page to provide access to account settings, including the password and profile photo actions.
 
-#### 4. Authentication Review
+#### 4. Authentication Code Review
 
-Reviewed the main authentication implementation to verify how the pieces work together:
+Reviewed the main authentication implementation:
 
-- `useLogin`
-- `useRestoreSession`
-- `authService`
-- Axios instance and interceptors
-- `authSlice`
-- `tokenStorage`
+- `useLogin.ts` — stores the token, retrieves the current profile, updates the query cache and Redux authentication status, and handles login failures.
+- `useRestoreSession.ts` — restores the authenticated session from the stored token.
+- `authService.ts` — centralizes authentication API requests and uses the shared authentication types.
+- `axios.ts` — attaches the Bearer token and handles unauthorized responses centrally, while excluding login and signup requests from the global redirect behavior.
+- `authSlice.ts` — manages the authentication status in Redux.
+- `tokenStorage.ts` — encapsulates token access in `localStorage`.
 
-Also kept API request and response types in the dedicated `auth.types.ts` file rather than defining them inline in service functions.
+API request and response types remain in the dedicated `auth.types.ts` file rather than being defined inline in service functions.
 
 #### 5. Automated Tests
 
-Configured and used the existing Vitest and React Testing Library setup.
+Configured and used the existing Vitest and React Testing Library setup. No additional testing dependencies were needed.
 
 Added tests for:
 
 - Login schema validation — 5 tests.
 - Change Password schema validation — 6 tests.
-- `ProtectedRoute` behavior — 3 tests.
+- ProtectedRoute behavior — 3 tests covering the `idle`, `unauthenticated`, and `authenticated` states.
 
-The existing test setup smoke test also passed.
+The existing test setup smoke test also ran as part of the full suite.
 
-**Test results:**
+**Full test result:** 4 test files passed, 15 tests passed.
 
-- `npm run test:run` — 4 test files passed, 15 tests passed.
+#### 6. Final Validation
+
+- `npm run test:run` — Passed (15/15 tests).
 - `npm run lint` — Passed.
-- `npm run build` — Passed.
+- `npm run build` — Passed, including TypeScript compilation.
+- Manual testing — Change Password and Profile Photo Upload were tested successfully in the application.
 
-**Build note:** Vite still reports a chunk-size warning because one generated JavaScript chunk exceeds 500 kB. The production build succeeds. Bundle optimization and code splitting remain deferred.
+**Build note:** Vite still reports that the generated JavaScript chunk is larger than 500 kB after minification (approximately 561 kB). This is a warning only; the production build succeeds. Bundle optimization and code splitting remain deferred.
 
----
 
+
+### Day 5 — Home Feed & Posts Listing
+
+**Status:** Completed and verified
+
+Implemented the first-page Home Feed using the documented Get All Posts endpoint.
+
+#### 1. API Integration & Data Fetching
+
+- Endpoint: `GET /posts` (base URL: `https://route-posts.routemisr.com`).
+- Uses the shared Axios instance, which attaches the stored Bearer token.
+- Added `getPosts` in `features/posts/services/postsService.ts`.
+- Added the feed query in `features/posts/hooks/useGetPosts.ts` using TanStack Query's `useQuery`.
+- Uses `postsQueryKeys.feed()` for the feed query key.
+- The implementation currently fetches the first page only. Infinite scrolling / pagination is not implemented in Day 5.
+
+#### 2. Post Types & Observed API Response
+
+Post-related types are defined in `src/features/posts/types/post.types.ts`.
+
+- `PostAuthor`: `_id`, `name`, `username`, and `photo`.
+- `Post`: includes `_id`, `id`, optional `body`, optional `image`, `privacy`, `user`, `sharedPost`, `likes`, `createdAt`, `commentsCount`, `topComment`, `sharesCount`, `likesCount`, `isShare`, and `bookmarked`.
+- `PostTopComment`: includes `_id`, `content`, `commentCreator`, `post`, `parentComment`, `likes`, and `createdAt`.
+- `PostsPagination`: `currentPage`, `numberOfPages`, `limit`, `nextPage`, and `total`.
+- `GetPostsResponse`: models the `success`, `message`, `data.posts`, and `meta.pagination` response envelope.
+
+**Type decisions based on the supplied successful API response:**
+
+- `body` is optional because image-only posts were present without a `body` field.
+- `image` is optional.
+- `topComment` is typed as `PostTopComment | null`; the observed comment objects included `parentComment: null`.
+- `sharedPost` remains `unknown` because the inspected response examples showed it as `null` and did not provide a confirmed non-null shared-post shape. Do not assume or invent that shape; refine the type when a real non-null response is available.
+- `privacy` is currently a `string`; no exhaustive set of values was established from the inspected response.
+
+#### 3. UI Components & States
+
+- `PostCard` displays author information, date, optional body and image, likes, and comments counts.
+- Author initials provide a fallback when a profile photo is unavailable.
+- `PostList` renders posts as a semantic `ul` / `li` list.
+- `HomePage` handles loading, error with retry, empty (`No posts yet.`), and success states.
+- Added reusable post skeletons for the loading state.
+- Used semantic article/time elements, image alt text, and responsive Tailwind styling with dark-mode support.
+
+#### 4. API Notes & Constraints
+
+- The Postman collection's Get All Posts request is `GET /posts` and does not define explicit query parameters for this request.
+- The inspected response includes pagination metadata under `meta.pagination`; the sample showed a `limit` of 40 and a `nextPage` of 2. These are observed sample values, not hardcoded assumptions about every response.
+- Do not confuse this endpoint with `/posts/feed?only=following&limit=10`; that is a different request.
+- The non-null `sharedPost` response shape remains unverified.
+- Continue using only `Route Academy - Route Posts API.postman_collection.json` as the API documentation source of truth.
+
+#### 5. Validation
+
+- Real API Home Feed — manually tested successfully.
+- Responsive mobile layout — manually checked successfully.
+- Dark mode — manually checked successfully.
+- `npm run lint` — Passed.
+- `npm run build` — Passed, including TypeScript compilation.
+- `npm run test:run` — Passed (5 test files, 19/19 tests).
+
+**Build note:** Vite reports a JavaScript chunk of approximately 565.77 kB after minification, above the 500 kB warning threshold. This is a warning only; the production build succeeds. Bundle optimization and code splitting remain deferred.
 
 ---
 
@@ -467,8 +525,9 @@ The following items are intentionally postponed:
 | Day 1 | Project Foundation & Authentication Setup | Completed |
 | Day 2 | Session Restoration, Protected Routes & Axios Interceptors | Completed |
 | Day 3 | App Layout, Navigation & Theme Management | Completed |
-| Day 4 | Authentication Features, Settings & Testing | Completed |
+| Day 4 | Change Password, Profile Photo Upload, Settings & Auth Review | Completed |
+| Day 5 | Home Feed & Posts Listing | Completed |
 
-**Last completed milestone:** Day 4 — Authentication Features, Settings & Testing.
+**Last completed milestone:** Day 5 — Home Feed & Posts Listing.
 
-**Project stopping point:** Day 4 is the final planned development milestone for the current project scope.
+**Project status:** The planned work through Day 5 is complete.
