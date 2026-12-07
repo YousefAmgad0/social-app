@@ -493,4 +493,159 @@ describe('HomePage', () => {
       screen.getByRole('button', { name: 'Load More' }),
     ).toBeInTheDocument()
   })
+  it('shows the loaded-posts notice even when search has no matches', () => {
+    mockedUseGetPosts.mockReturnValue(
+      createMockResult({
+        data: {
+          pages: [
+            {
+              data: {
+                posts: [testPost],
+              },
+            },
+          ],
+        },
+        hasNextPage: true,
+      }) as unknown as ReturnType<typeof useGetPosts>,
+    )
+
+    renderHomePage('/?search=missing')
+
+    expect(screen.getByText('No results for "missing".')).toBeInTheDocument()
+
+    expect(
+      screen.getByText(/Search only includes loaded posts/),
+    ).toBeInTheDocument()
+
+    expect(
+      screen.getByRole('button', { name: 'Load More' }),
+    ).toBeInTheDocument()
+  })
+
+  it('sorts posts by newest date first', () => {
+    mockedUseGetPosts.mockReturnValue(
+      createMockResult({
+        data: {
+          pages: [
+            {
+              data: {
+                posts: [thirdPost, testPost, secondPost],
+              },
+            },
+          ],
+        },
+      }) as unknown as ReturnType<typeof useGetPosts>,
+    )
+
+    const { container } = renderHomePage('/?sort=newest')
+
+    const content = container.textContent ?? ''
+
+    expect(content.indexOf('My first test post')).toBeLessThan(
+      content.indexOf('React is a JavaScript library'),
+    )
+
+    expect(content.indexOf('React is a JavaScript library')).toBeLessThan(
+      content.indexOf('Learning TypeScript'),
+    )
+  })
+
+  it('sorts posts by most commented first', () => {
+    mockedUseGetPosts.mockReturnValue(
+      createMockResult({
+        data: {
+          pages: [
+            {
+              data: {
+                posts: [testPost, secondPost, thirdPost],
+              },
+            },
+          ],
+        },
+      }) as unknown as ReturnType<typeof useGetPosts>,
+    )
+
+    const { container } = renderHomePage('/?sort=most-commented')
+
+    const content = container.textContent ?? ''
+
+    expect(content.indexOf('Learning TypeScript')).toBeLessThan(
+      content.indexOf('React is a JavaScript library'),
+    )
+
+    expect(content.indexOf('React is a JavaScript library')).toBeLessThan(
+      content.indexOf('My first test post'),
+    )
+  })
+
+  it('updates the sort URL parameter while preserving the search parameter', () => {
+    mockedUseGetPosts.mockReturnValue(
+      createMockResult({
+        data: {
+          pages: [
+            {
+              data: {
+                posts: [testPost, secondPost],
+              },
+            },
+          ],
+        },
+      }) as unknown as ReturnType<typeof useGetPosts>,
+    )
+
+    render(
+      <MemoryRouter initialEntries={['/?search=react']}>
+        <HomePage />
+        <LocationDisplay />
+      </MemoryRouter>,
+    )
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Sort by' }), {
+      target: { value: 'oldest' },
+    })
+
+    expect(screen.getByLabelText('Current URL')).toHaveTextContent(
+      'search=react',
+    )
+    expect(screen.getByLabelText('Current URL')).toHaveTextContent(
+      'sort=oldest',
+    )
+  })
+
+  it('keeps search active in the Following feed and allows loading more posts', () => {
+    const fetchNextPageMock = vi.fn()
+
+    mockedUseGetPosts.mockReturnValue(
+      createMockResult({
+        data: {
+          pages: [
+            {
+              data: {
+                posts: [testPost, secondPost],
+              },
+            },
+          ],
+        },
+        hasNextPage: true,
+        fetchNextPage: fetchNextPageMock,
+      }) as unknown as ReturnType<typeof useGetPosts>,
+    )
+
+    renderHomePage('/?search=react')
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Following' }))
+
+    expect(mockedUseGetPosts).toHaveBeenLastCalledWith({
+      source: 'following',
+    })
+
+    expect(
+      screen.getByText('React is a JavaScript library'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('My first test post')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Load More' }))
+
+    expect(fetchNextPageMock).toHaveBeenCalledTimes(1)
+  })
 })

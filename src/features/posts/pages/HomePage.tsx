@@ -209,6 +209,13 @@ function HomePage() {
         role="tabpanel"
         aria-labelledby={activeTab === 'all' ? 'for-you-tab' : 'following-tab'}
       >
+        {searchTerm && hasNextPage && (
+          <p className="mb-3 text-sm text-amber-700 dark:text-amber-300">
+            Search only includes loaded posts. Load more posts to expand your
+            search results.
+          </p>
+        )}
+
         {posts.length === 0 ? (
           <p className="rounded-xl border border-slate-200 bg-white p-8 text-center text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
             {activeTab === 'following'
@@ -235,18 +242,10 @@ function HomePage() {
               Showing {filteredPosts.length} posts
             </p>
 
-            {searchTerm && hasNextPage && (
-              <p className="mb-3 text-sm text-amber-700 dark:text-amber-300">
-                Search only includes loaded posts. Load more posts to expand
-                your search results.
-              </p>
-            )}
-
             <PostList posts={filteredPosts} />
           </>
         )}
       </div>
-
       {hasNextPage && (
         <div className="flex flex-col items-center gap-2">
           <button

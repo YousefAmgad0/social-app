@@ -716,15 +716,19 @@ Added or updated tests for:
 
 - `useDebouncedValue` — 3 tests.
 - `AppTopbar` search behavior — 5 tests.
-- `HomePage` search, sorting, no-results, Clear Search, URL state, and loaded-pages notice — 16 tests.
+- `HomePage` search, sorting, no-results, Clear Search, URL state, pagination notice, and Following feed behavior — 21 tests.
 
-The latest targeted test runs passed:
+**Full test result:** 7 test files passed, 44 tests passed.
 
-- `useDebouncedValue.test.ts` — 3/3 tests.
-- `AppTopbar.test.tsx` — 5/5 tests.
-- `HomePage.test.tsx` — 16/16 tests.
+The HomePage tests cover:
 
-The full test suite previously passed with 38 tests before the latest Clear Search test was added. A final full-suite run is still required to confirm the updated total.
+- Filtering posts by body and author name, case-insensitively.
+- Handling searches with no matches.
+- Clearing search while preserving the selected sort.
+- Sorting by newest, oldest, most liked, and most commented.
+- Updating the sort URL parameter while preserving the search parameter.
+- Displaying the loaded-posts notice when more pages are available, including when the current search has no matches.
+- Keeping search active in the Following feed and allowing Load More.
 
 #### 7. Validation
 
@@ -742,14 +746,11 @@ The following items are intentionally postponed:
 
 - Bundle optimization and code splitting.
 - Any refresh-token implementation unless supported by the API documentation.
-- Search functionality.
 - Notifications functionality.
 - Actual feature implementation for the placeholder pages.
 - Comments, likes, bookmarks, and other post interactions until their planned implementation phase.
 
----
-
-## 5. Current Project Status
+--- ## 5. Current Project Status
 
 | Day   | Description                                                   | Status    |
 | ----- | ------------------------------------------------------------- | --------- |
@@ -760,7 +761,8 @@ The following items are intentionally postponed:
 | Day 4 | Change Password, Profile Photo Upload, Settings & Auth Review | Completed |
 | Day 5 | Home Feed & Posts Listing                                     | Completed |
 | Day 6 | Pagination, Feed Tabs, Refresh & Image Filter                 | Completed |
+| Day 7 | Frontend Search, Sorting & URL State                          | Completed |
 
-**Latest milestone:** Day 7 — Frontend Search, Sorting & URL State (implementation completed; final full-suite validation pending).
+**Latest milestone:** Day 7 — Frontend Search, Sorting & URL State completed and verified.
 
-**Project status:** Day 7 implementation is complete. Final full-suite validation and the Day 7 commit are pending.
+**Project status:** Days 0–7 completed. The full test suite passes (44/44 tests). `npm run lint` and `npm run build` both pass. The Day 7 commit is the remaining step.
