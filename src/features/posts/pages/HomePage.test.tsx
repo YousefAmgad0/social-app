@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import HomePage from '@/features/posts/pages/HomePage'
@@ -52,6 +53,52 @@ const testPost = {
   bookmarked: false,
 }
 
+const secondPost = {
+  ...testPost,
+  _id: 'post-2',
+  id: 'post-2',
+  body: 'React is a JavaScript library',
+  user: {
+    ...testPost.user,
+    _id: 'user-2',
+    name: 'Sarah Ahmed',
+    username: 'sarahahmed',
+  },
+  createdAt: '2026-12-04T12:40:30.778Z',
+  commentsCount: 5,
+  likesCount: 10,
+}
+
+const thirdPost = {
+  ...testPost,
+  _id: 'post-3',
+  id: 'post-3',
+  body: 'Learning TypeScript',
+  user: {
+    ...testPost.user,
+    _id: 'user-3',
+    name: 'Ahmed Ali',
+    username: 'ahmedali',
+  },
+  createdAt: '2026-12-03T12:40:30.778Z',
+  commentsCount: 8,
+  likesCount: 2,
+}
+
+function renderHomePage(initialEntry = '/') {
+  return render(
+    <MemoryRouter initialEntries={[initialEntry]}>
+      <HomePage />
+    </MemoryRouter>,
+  )
+}
+
+function LocationDisplay() {
+  const location = useLocation()
+
+  return <output aria-label="Current URL">{location.search}</output>
+}
+
 describe('HomePage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -65,7 +112,7 @@ describe('HomePage', () => {
       }),
     } as unknown as ReturnType<typeof useGetPosts>)
 
-    render(<HomePage />)
+    renderHomePage()
 
     expect(
       screen.getByRole('region', { name: 'Loading posts' }),
@@ -87,7 +134,7 @@ describe('HomePage', () => {
       }) as unknown as ReturnType<typeof useGetPosts>,
     )
 
-    render(<HomePage />)
+    renderHomePage()
 
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Something went wrong while loading posts.',
@@ -103,7 +150,7 @@ describe('HomePage', () => {
       createMockResult() as unknown as ReturnType<typeof useGetPosts>,
     )
 
-    render(<HomePage />)
+    renderHomePage()
 
     expect(screen.getByText('No posts yet.')).toBeInTheDocument()
   })
@@ -123,7 +170,7 @@ describe('HomePage', () => {
       }) as unknown as ReturnType<typeof useGetPosts>,
     )
 
-    render(<HomePage />)
+    renderHomePage()
 
     expect(screen.getByText('My first test post')).toBeInTheDocument()
     expect(screen.getByText('John Doe')).toBeInTheDocument()
@@ -136,7 +183,7 @@ describe('HomePage', () => {
       createMockResult() as unknown as ReturnType<typeof useGetPosts>,
     )
 
-    render(<HomePage />)
+    renderHomePage()
 
     fireEvent.click(screen.getByRole('tab', { name: 'Following' }))
 
@@ -150,7 +197,7 @@ describe('HomePage', () => {
       createMockResult() as unknown as ReturnType<typeof useGetPosts>,
     )
 
-    render(<HomePage />)
+    renderHomePage()
 
     fireEvent.click(screen.getByRole('tab', { name: 'Following' }))
 
@@ -164,7 +211,7 @@ describe('HomePage', () => {
       createMockResult() as unknown as ReturnType<typeof useGetPosts>,
     )
 
-    render(<HomePage />)
+    renderHomePage()
 
     fireEvent.click(screen.getByRole('tab', { name: 'Following' }))
 
@@ -195,7 +242,7 @@ describe('HomePage', () => {
       }) as unknown as ReturnType<typeof useGetPosts>,
     )
 
-    render(<HomePage />)
+    renderHomePage()
 
     expect(screen.getByText('My first test post')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Refreshing...' })).toBeDisabled()
@@ -203,13 +250,6 @@ describe('HomePage', () => {
 
   it('fetches and appends the next page when Load More is clicked', () => {
     const fetchNextPageMock = vi.fn()
-
-    const secondPost = {
-      ...testPost,
-      _id: 'post-2',
-      id: 'post-2',
-      body: 'My second test post',
-    }
 
     mockedUseGetPosts.mockReturnValue(
       createMockResult({
@@ -227,7 +267,7 @@ describe('HomePage', () => {
       }) as unknown as ReturnType<typeof useGetPosts>,
     )
 
-    const { rerender } = render(<HomePage />)
+    const { rerender } = renderHomePage()
 
     fireEvent.click(screen.getByRole('button', { name: 'Load More' }))
 
@@ -253,9 +293,204 @@ describe('HomePage', () => {
       }) as unknown as ReturnType<typeof useGetPosts>,
     )
 
-    rerender(<HomePage />)
+    rerender(
+      <MemoryRouter initialEntries={['/']}>
+        <HomePage />
+      </MemoryRouter>,
+    )
 
     expect(screen.getByText('My first test post')).toBeInTheDocument()
-    expect(screen.getByText('My second test post')).toBeInTheDocument()
+    expect(
+      screen.getByText('React is a JavaScript library'),
+    ).toBeInTheDocument()
+  })
+
+  it('filters posts by body without case sensitivity', () => {
+    mockedUseGetPosts.mockReturnValue(
+      createMockResult({
+        data: {
+          pages: [
+            {
+              data: {
+                posts: [testPost, secondPost],
+              },
+            },
+          ],
+        },
+      }) as unknown as ReturnType<typeof useGetPosts>,
+    )
+
+    renderHomePage('/?search=REACT')
+
+    expect(
+      screen.getByText('React is a JavaScript library'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('My first test post')).not.toBeInTheDocument()
+  })
+
+  it('filters posts by author name without case sensitivity', () => {
+    mockedUseGetPosts.mockReturnValue(
+      createMockResult({
+        data: {
+          pages: [
+            {
+              data: {
+                posts: [testPost, secondPost],
+              },
+            },
+          ],
+        },
+      }) as unknown as ReturnType<typeof useGetPosts>,
+    )
+
+    renderHomePage('/?search=sarah')
+
+    expect(screen.getByText('Sarah Ahmed')).toBeInTheDocument()
+    expect(screen.queryByText('John Doe')).not.toBeInTheDocument()
+  })
+
+  it('shows a message and Clear Search button when there are no matches', () => {
+    mockedUseGetPosts.mockReturnValue(
+      createMockResult({
+        data: {
+          pages: [
+            {
+              data: {
+                posts: [testPost],
+              },
+            },
+          ],
+        },
+      }) as unknown as ReturnType<typeof useGetPosts>,
+    )
+
+    renderHomePage('/?search=missing')
+
+    expect(screen.getByText('No results for "missing".')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Clear Search' }),
+    ).toBeInTheDocument()
+  })
+
+  it('clears the search parameter and restores all posts', () => {
+    mockedUseGetPosts.mockReturnValue(
+      createMockResult({
+        data: {
+          pages: [
+            {
+              data: {
+                posts: [testPost, secondPost],
+              },
+            },
+          ],
+        },
+      }) as unknown as ReturnType<typeof useGetPosts>,
+    )
+
+    render(
+      <MemoryRouter initialEntries={['/?search=missing&sort=oldest']}>
+        <HomePage />
+        <LocationDisplay />
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByText('No results for "missing".')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear Search' }))
+
+    expect(screen.getByText('My first test post')).toBeInTheDocument()
+    expect(
+      screen.getByText('React is a JavaScript library'),
+    ).toBeInTheDocument()
+    expect(screen.getByLabelText('Current URL')).toHaveTextContent(
+      '?sort=oldest',
+    )
+  })
+
+  it('sorts posts by oldest date first', () => {
+    mockedUseGetPosts.mockReturnValue(
+      createMockResult({
+        data: {
+          pages: [
+            {
+              data: {
+                posts: [testPost, secondPost, thirdPost],
+              },
+            },
+          ],
+        },
+      }) as unknown as ReturnType<typeof useGetPosts>,
+    )
+
+    const { container } = renderHomePage('/?sort=oldest')
+
+    const content = container.textContent ?? ''
+
+    expect(content.indexOf('Learning TypeScript')).toBeLessThan(
+      content.indexOf('React is a JavaScript library'),
+    )
+
+    expect(content.indexOf('React is a JavaScript library')).toBeLessThan(
+      content.indexOf('My first test post'),
+    )
+  })
+
+  it('sorts posts by most liked first', () => {
+    mockedUseGetPosts.mockReturnValue(
+      createMockResult({
+        data: {
+          pages: [
+            {
+              data: {
+                posts: [testPost, secondPost, thirdPost],
+              },
+            },
+          ],
+        },
+      }) as unknown as ReturnType<typeof useGetPosts>,
+    )
+
+    const { container } = renderHomePage()
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Sort by' }), {
+      target: { value: 'most-liked' },
+    })
+
+    const content = container.textContent ?? ''
+
+    expect(content.indexOf('React is a JavaScript library')).toBeLessThan(
+      content.indexOf('My first test post'),
+    )
+
+    expect(content.indexOf('My first test post')).toBeLessThan(
+      content.indexOf('Learning TypeScript'),
+    )
+  })
+
+  it('shows a notice when search has more unloaded pages', () => {
+    mockedUseGetPosts.mockReturnValue(
+      createMockResult({
+        data: {
+          pages: [
+            {
+              data: {
+                posts: [testPost],
+              },
+            },
+          ],
+        },
+        hasNextPage: true,
+      }) as unknown as ReturnType<typeof useGetPosts>,
+    )
+
+    renderHomePage('/?search=first')
+
+    expect(
+      screen.getByText(/Search only includes loaded posts/),
+    ).toBeInTheDocument()
+
+    expect(
+      screen.getByRole('button', { name: 'Load More' }),
+    ).toBeInTheDocument()
   })
 })

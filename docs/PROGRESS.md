@@ -644,6 +644,98 @@ Removed a redundant Load More test after retaining the more complete test that v
 
 ---
 
+### Day 7 — Frontend Search, Sorting & URL State
+
+**Status:** Implementation completed; final full-suite validation pending
+
+Implemented client-side search and sorting for the loaded Home Feed posts without changing the API requests, feed query keys, or server-state architecture.
+
+#### 1. API Verification & Constraints
+
+Reviewed the `Route Academy - Route Posts API.postman_collection.json` collection and the previously verified Postman requests.
+
+- `GET /posts` does not document Search or Sort query parameters.
+- `GET /posts/feed` supports the previously verified feed parameters, but Search and Sort query parameters are not documented.
+- Search and sorting therefore run on the frontend over posts already loaded by the active feed.
+- No new API requests or undocumented query parameters were introduced.
+- Redux state, feed query keys, and `useGetPosts` were left unchanged.
+
+#### 2. Debounced Search
+
+Created `src/shared/hooks/useDebouncedValue.ts`.
+
+- Uses a 300 ms default debounce delay.
+- Clears the previous timeout when the input changes again.
+- Keeps the search input responsive while avoiding URL updates on every keystroke.
+
+Added `useDebouncedValue.test.ts` covering the initial value, delayed update, and resetting the delay when the value changes again.
+
+#### 3. Search & URL Synchronization
+
+Updated `AppTopbar` to connect the search field to the URL.
+
+- Search is case-insensitive.
+- Searches post `body` and `user.name`.
+- Stores the search term in the `search` URL query parameter.
+- Restores the search input from the URL after refresh/navigation.
+- Navigates to the Home page with the search query when search is initiated from another page.
+- Preserves other URL parameters, including the selected sort option.
+
+The search form includes an accessible label and `role="search"`.
+
+#### 4. Frontend Sorting & Results
+
+Updated `HomePage` to filter and sort the loaded posts.
+
+Available sort options:
+
+- Newest
+- Oldest
+- Most liked
+- Most commented
+
+Sorting uses `createdAt`, `likesCount`, and `commentsCount`.
+
+- Uses `useMemo` for the derived posts list.
+- Sorts a copied array rather than mutating the TanStack Query cache.
+- Stores the selected sort option in the `sort` URL query parameter.
+- Removes the `sort` parameter when the default Newest option is selected.
+- Keeps the search and sort URL parameters independent.
+
+#### 5. Empty & Pagination States
+
+- Keeps the original empty-feed state separate from the no-search-results state.
+- Displays `No results for "..."` when a search has no matches.
+- Provides a Clear Search action that removes only the `search` parameter and preserves the selected sort.
+- Announces the result count using `aria-live`.
+- When search is active and more pages are available, informs the user that search only includes loaded posts and provides the existing Load More action to expand the searchable set.
+
+#### 6. Automated Tests
+
+Added or updated tests for:
+
+- `useDebouncedValue` — 3 tests.
+- `AppTopbar` search behavior — 5 tests.
+- `HomePage` search, sorting, no-results, Clear Search, URL state, and loaded-pages notice — 16 tests.
+
+The latest targeted test runs passed:
+
+- `useDebouncedValue.test.ts` — 3/3 tests.
+- `AppTopbar.test.tsx` — 5/5 tests.
+- `HomePage.test.tsx` — 16/16 tests.
+
+The full test suite previously passed with 38 tests before the latest Clear Search test was added. A final full-suite run is still required to confirm the updated total.
+
+#### 7. Validation
+
+- `npm run lint` — Passed after the application changes.
+- `npm run build` — Passed after the application changes, including TypeScript compilation.
+- Targeted tests for the debounce hook, AppTopbar, and HomePage — Passed.
+
+**Build note:** Vite reports that the generated JavaScript chunk exceeds the default 500 kB warning threshold. The production build succeeds. Bundle optimization and code splitting remain deferred.
+
+---
+
 ## 4. Deferred Work
 
 The following items are intentionally postponed:
@@ -669,6 +761,6 @@ The following items are intentionally postponed:
 | Day 5 | Home Feed & Posts Listing                                     | Completed |
 | Day 6 | Pagination, Feed Tabs, Refresh & Image Filter                 | Completed |
 
-**Last completed milestone:** Day 6 — Pagination, Feed Tabs, Refresh & Image Filter.
+**Latest milestone:** Day 7 — Frontend Search, Sorting & URL State (implementation completed; final full-suite validation pending).
 
-**Project status:** The planned work through Day 6 is complete.
+**Project status:** Day 7 implementation is complete. Final full-suite validation and the Day 7 commit are pending.

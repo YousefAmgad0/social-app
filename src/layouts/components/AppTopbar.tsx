@@ -1,5 +1,10 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  type NavigateFunction,
+} from 'react-router-dom'
 import {
   Bell,
   LogOut,
@@ -15,6 +20,84 @@ import { useAppDispatch, useAppSelector } from '@/app/store/hooks'
 import { toggleSidebar, toggleTheme } from '@/app/store/uiSlice'
 import { useLogout } from '@/features/auth/hooks/useLogout'
 import type { ProfileUser } from '@/features/auth/types/auth.types'
+import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue'
+
+interface PostSearchProps {
+  locationSearch: string
+  pathname: string
+  navigate: NavigateFunction
+}
+
+function PostSearch({ locationSearch, pathname, navigate }: PostSearchProps) {
+  const [searchTerm, setSearchTerm] = useState(
+    () => new URLSearchParams(locationSearch).get('search') ?? '',
+  )
+
+  const debouncedSearch = useDebouncedValue(searchTerm)
+
+  useEffect(() => {
+    const params = new URLSearchParams(locationSearch)
+    const normalizedSearch = debouncedSearch.trim()
+
+    if (normalizedSearch) {
+      params.set('search', normalizedSearch)
+    } else {
+      params.delete('search')
+    }
+
+    const nextSearch = params.toString()
+    const currentSearch = locationSearch.replace(/^\?/, '')
+
+    if (pathname !== '/' && normalizedSearch) {
+      navigate(
+        {
+          pathname: '/',
+          search: nextSearch ? `?${nextSearch}` : '',
+        },
+        { replace: true },
+      )
+
+      return
+    }
+
+    if (pathname === '/' && nextSearch !== currentSearch) {
+      navigate(
+        {
+          pathname: '/',
+          search: nextSearch ? `?${nextSearch}` : '',
+        },
+        { replace: true },
+      )
+    }
+  }, [debouncedSearch, locationSearch, pathname, navigate])
+
+  return (
+    <form
+      role="search"
+      onSubmit={(event) => event.preventDefault()}
+      className="relative hidden w-full max-w-md md:block"
+    >
+      <Search
+        size={18}
+        aria-hidden="true"
+        className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+      />
+
+      <label htmlFor="post-search" className="sr-only">
+        Search posts
+      </label>
+
+      <input
+        id="post-search"
+        type="search"
+        value={searchTerm}
+        onChange={(event) => setSearchTerm(event.target.value)}
+        placeholder="Search..."
+        className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm text-slate-700 outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+      />
+    </form>
+  )
+}
 
 interface AppTopbarProps {
   user?: ProfileUser
@@ -27,6 +110,9 @@ function AppTopbar({ user }: AppTopbarProps) {
 
   const { logout } = useLogout()
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false)
+
+  const location = useLocation()
+  const navigate = useNavigate()
 
   function handleLogout() {
     setIsProfileMenuOpen(false)
@@ -55,20 +141,12 @@ function AppTopbar({ user }: AppTopbarProps) {
         </Link>
       </div>
 
-      <div className="relative hidden w-full max-w-md md:block">
-        <Search
-          size={18}
-          aria-hidden="true"
-          className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-        />
-        <input
-          type="search"
-          readOnly
-          aria-label="Search posts"
-          placeholder="Search..."
-          className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm text-slate-700 outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-        />
-      </div>
+      <PostSearch
+        key={location.search}
+        locationSearch={location.search}
+        pathname={location.pathname}
+        navigate={navigate}
+      />
 
       <div className="flex items-center gap-2">
         <span

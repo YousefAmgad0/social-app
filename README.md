@@ -1,73 +1,101 @@
-# React + TypeScript + Vite
+# Social App
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A social media application built with React and TypeScript. Users can authenticate, browse posts, explore the following feed, and search and sort loaded posts.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **Authentication:** Sign up, login, session restoration, and protected routes.
+- **Posts Feed:** Browse posts with pagination using infinite queries.
+- **Following Feed:** Switch between all posts and posts from followed users.
+- **Image Filter:** Filter feed posts to show posts containing images.
+- **Frontend Search:** Search loaded posts by post content or author name.
+- **Frontend Sorting:** Sort loaded posts by:
+  - Newest
+  - Oldest
+  - Most liked
+  - Most commented
+- **URL State:** Search and sorting selections are reflected in URL query parameters.
+- **Responsive Layout:** Application layout with sidebar, topbar, and theme support.
+- **Form Validation:** Forms validated with React Hook Form and Zod.
+- **Notifications:** User feedback through toast notifications.
+- **Testing:** Unit and component tests using Vitest and React Testing Library.
 
-## React Compiler
+## Tech Stack
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- React 19
+- TypeScript
+- Vite
+- Tailwind CSS v4
+- React Router
+- Redux Toolkit
+- TanStack Query
+- Axios
+- React Hook Form
+- Zod
+- Sonner
+- Vitest
+- React Testing Library
 
-## Expanding the ESLint configuration
+## Getting Started
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+### Prerequisites
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+- Node.js
+- npm
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+### Installation
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+Clone the repository:
+
+```bash
+git clone https://github.com/YousefAmgad0/social-app.git
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Navigate to the project directory:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+cd social-app
 ```
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+Start the development server:
+
+```bash
+npm run dev
+```
+
+## Available Scripts
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm run build` | Build the application for production |
+| `npm run lint` | Run ESLint |
+| `npm run test:run` | Run the test suite |
+
+## Architecture
+
+The application separates client state from server state:
+
+- **TanStack Query:** Manages server data, including the authenticated user and posts.
+- **Redux Toolkit:** Manages client-side state, such as authentication status and UI preferences.
+- **Axios:** Centralizes API communication and request/response interceptors.
+- **React Router:** Handles application navigation and route protection.
+
+Feature code is organized into separate components, hooks, services, types, and pages to keep responsibilities clear.
+
+## API
+
+The application uses the Route Posts API:
+
+`https://route-posts.routemisr.com`
+
+## Limitations
+
+Search and sorting run on the client over the posts already loaded in the feed, so results may not include posts from pages not yet loaded.
+
