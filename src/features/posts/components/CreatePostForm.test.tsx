@@ -1,4 +1,3 @@
-
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -67,9 +66,7 @@ describe('CreatePostForm', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Publish Post' }))
 
-    expect(
-      await screen.findByRole('alert'),
-    ).toHaveTextContent(
+    expect(await screen.findByRole('alert')).toHaveTextContent(
       'Write something or select an image to create a post.',
     )
 
@@ -125,29 +122,29 @@ describe('CreatePostForm', () => {
     })
   })
 
-it('removes the selected image', async () => {
-  render(<CreatePostForm />)
+  it('removes the selected image', async () => {
+    render(<CreatePostForm />)
 
-  const image = new File(['image content'], 'photo.png', {
-    type: 'image/png',
+    const image = new File(['image content'], 'photo.png', {
+      type: 'image/png',
+    })
+
+    fireEvent.change(screen.getByLabelText('Choose image'), {
+      target: { files: [image] },
+    })
+
+    await waitFor(() => {
+      expect(screen.getByAltText('Selected post preview')).toBeInTheDocument()
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove image' }))
+
+    await waitFor(() => {
+      expect(
+        screen.queryByAltText('Selected post preview'),
+      ).not.toBeInTheDocument()
+    })
   })
-
-  fireEvent.change(screen.getByLabelText('Choose image'), {
-    target: { files: [image] },
-  })
-
-  await waitFor(() => {
-    expect(screen.getByAltText('Selected post preview')).toBeInTheDocument()
-  })
-
-  fireEvent.click(screen.getByRole('button', { name: 'Remove image' }))
-
-  await waitFor(() => {
-    expect(
-      screen.queryByAltText('Selected post preview'),
-    ).not.toBeInTheDocument()
-  })
-})
   it('clears the form after successful submission', async () => {
     render(<CreatePostForm />)
 
@@ -167,9 +164,7 @@ it('removes the selected image', async () => {
       getMutationCallbacks().onSuccess?.()
     })
 
-    expect(mocks.toastSuccess).toHaveBeenCalledWith(
-      'Post created successfully',
-    )
+    expect(mocks.toastSuccess).toHaveBeenCalledWith('Post created successfully')
 
     expect(textarea).toHaveValue('')
   })
@@ -198,5 +193,78 @@ it('removes the selected image', async () => {
     )
 
     expect(textarea).toHaveValue('My post should stay')
+  })
+
+  it('rejects an image with an unsupported file type', async () => {
+    render(<CreatePostForm />)
+
+    const invalidImage = new File(['not an image'], 'document.txt', {
+      type: 'text/plain',
+    })
+
+    fireEvent.change(screen.getByLabelText('Choose image'), {
+      target: { files: [invalidImage] },
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Publish Post' }))
+
+    expect(
+      await screen.findByText('Please select a JPEG, PNG, or WebP image.'),
+    ).toBeInTheDocument()
+
+    expect(mocks.mutate).not.toHaveBeenCalled()
+  })
+
+  it('rejects an image larger than 5 MB', async () => {
+    render(<CreatePostForm />)
+
+    const oversizedImage = new File(
+      [new Uint8Array(5 * 1024 * 1024 + 1)],
+      'large-image.png',
+      { type: 'image/png' },
+    )
+
+    fireEvent.change(screen.getByLabelText('Choose image'), {
+      target: { files: [oversizedImage] },
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Publish Post' }))
+
+    expect(
+      await screen.findByText('Image size must not exceed 5 MB.'),
+    ).toBeInTheDocument()
+
+    expect(mocks.mutate).not.toHaveBeenCalled()
+  })
+
+  it('prevents submitting again while a request is pending', async () => {
+    const { rerender } = render(<CreatePostForm />)
+
+    fireEvent.change(screen.getByLabelText('Post content'), {
+      target: { value: 'My post' },
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Publish Post' }))
+
+    await waitFor(() => {
+      expect(mocks.mutate).toHaveBeenCalledTimes(1)
+    })
+
+    mockedUseCreatePost.mockReturnValue({
+      mutate: mocks.mutate,
+      isPending: true,
+    } as unknown as ReturnType<typeof useCreatePost>)
+
+    rerender(<CreatePostForm />)
+
+    const publishButton = screen.getByRole('button', {
+      name: 'Publishing...',
+    })
+
+    expect(publishButton).toBeDisabled()
+
+    fireEvent.click(publishButton)
+
+    expect(mocks.mutate).toHaveBeenCalledTimes(1)
   })
 })

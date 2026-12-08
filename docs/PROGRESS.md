@@ -739,12 +739,11 @@ The HomePage tests cover:
 **Build note:** Vite reports that the generated JavaScript chunk exceeds the default 500 kB warning threshold. The production build succeeds. Bundle optimization and code splitting remain deferred.
 
 ---
-
 ### Day 8 — Create Post, Image Upload & Preview
 
-**Status:** Implementation completed and verified
+**Status:** Implementation completed, audited, and verified
 
-Implemented the Create Post feature, allowing authenticated users to publish text posts, image posts, or posts containing both text and an image.
+Implemented the Create Post feature, allowing authenticated users to publish text posts, image posts, or posts containing both text and an image. Completed a follow-up code audit to improve shared image validation and expand automated test coverage.
 
 #### 1. API Verification
 
@@ -816,7 +815,29 @@ The shared `['posts']` query-key prefix allows the mutation to invalidate the di
 
 No optimistic update was implemented.
 
-#### 5. CreatePostForm
+#### 5. Shared Image Validation
+
+Created `src/shared/schemas/imageSchema.ts` as the shared source of truth for image validation.
+
+It defines:
+
+- `MAX_IMAGE_SIZE` — 5 MB.
+- `ALLOWED_IMAGE_TYPES` — JPEG, PNG, and WebP.
+- `IMAGE_ACCEPT` — the accepted MIME types for file inputs.
+- `imageSchema` — Zod validation for file type and size.
+
+Updated both:
+
+- `src/features/posts/components/CreatePostForm.tsx`
+- `src/features/settings/pages/SettingsPage.tsx`
+
+Both features now reuse the same schema and accepted file types instead of maintaining duplicated validation rules.
+
+Removed the redundant `src/shared/lib/imageValidation.ts` file after confirming that its functions had no usages elsewhere in the project.
+
+This keeps image validation consistent between Settings and Create Post.
+
+#### 6. CreatePostForm
 
 Created `src/features/posts/components/CreatePostForm.tsx`.
 
@@ -828,8 +849,8 @@ Features:
 - Optional image selection.
 - Image preview using `URL.createObjectURL`.
 - Remove image action.
-- Image validation for JPEG, PNG, and WebP.
-- Maximum image size of 5 MB, reusing the existing Settings validation rules.
+- Shared image validation for JPEG, PNG, and WebP.
+- Maximum image size of 5 MB.
 - Validation requiring at least text or an image.
 - Cleanup of preview object URLs using `URL.revokeObjectURL`.
 - Accessible labels and validation messages using `role="alert"`.
@@ -842,10 +863,11 @@ Submission behavior:
 - Resets the form, preview, and file input after success.
 - Shows an error toast if the request fails.
 - Retains the entered text and selected image after failure.
+- Allows selecting the same image again after removing it by resetting the file input.
 
 No character counter was added because the API documentation does not specify a text length limit.
 
-#### 6. Home Feed Integration
+#### 7. Home Feed Integration
 
 Updated `src/features/posts/pages/HomePage.tsx`.
 
@@ -853,11 +875,9 @@ Updated `src/features/posts/pages/HomePage.tsx`.
 - Kept the existing feed tabs, search, sorting, pagination, and refresh behavior.
 - Did not change the existing feed query implementation.
 
-#### 7. Automated Tests
+#### 8. Automated Tests
 
-Created `src/features/posts/components/CreatePostForm.test.tsx`.
-
-Added 6 tests covering:
+Expanded `src/features/posts/components/CreatePostForm.test.tsx` to cover:
 
 - Empty form validation.
 - Successful text-only submission.
@@ -865,22 +885,42 @@ Added 6 tests covering:
 - Removing the selected image.
 - Clearing the form after successful submission.
 - Retaining form values after a failed submission.
+- Rejecting unsupported image file types.
+- Rejecting images larger than 5 MB.
+- Preventing another submission while a request is pending.
 
-Updated the HomePage test rendering setup to provide the Query Client required by `CreatePostForm`.
+Created `src/features/posts/services/postsService.test.ts` to verify:
 
-The HomePage test suite passes all 21 tests.
+- Sending text and image through `FormData`.
+- Trimming the submitted body.
+- Sending an image-only post without a body field.
+- Calling the expected `/posts` endpoint.
 
-**Full test result:** 8 test files passed, 50 tests passed.
+The HomePage test setup was updated to provide the Query Client required by `CreatePostForm`.
 
-#### 8. Final Validation
+**Final full test result:** 9 test files passed, 55 tests passed.
 
-- `npm run test:run` — Passed (8 test files, 50/50 tests).
+#### 9. Code Audit & Final Validation
+
+Completed a follow-up audit of the Day 8 implementation.
+
+- Centralized image validation shared between Settings and Create Post.
+- Added invalid image type and oversized image tests.
+- Added a pending submission test.
+- Added API service tests for multipart FormData.
+- Confirmed that no optimistic update, edit/delete feature, or unrelated post interactions were introduced.
+- Preserved the existing Day 5–7 feed behavior.
+
+Final validation:
+
+- `npm run test:run` — Passed (9 test files, 55/55 tests).
 - `npm run lint` — Passed.
 - `npm run build` — Passed, including TypeScript compilation.
 - Create Post API behavior — Manually verified through Postman for text-only, image-only, and combined posts.
-- Create Post form behavior — Covered by automated tests.
 
-**Build note:** Vite reports that the generated JavaScript chunk is `578.69 kB` after minification, exceeding the default 500 kB warning threshold. The production build succeeds. Bundle optimization and code splitting remain deferred.
+**Build note:** Vite reports that the generated JavaScript chunk is `578.52 kB` after minification, exceeding the default 500 kB warning threshold. The production build succeeds. Bundle optimization and code splitting remain deferred.
+
+---
 
 ## 4. Deferred Work
 
@@ -892,20 +932,22 @@ The following items are intentionally postponed:
 - Actual feature implementation for the placeholder pages.
 - Comments, likes, bookmarks, and other post interactions until their planned implementation phase.
 
---- ## 5. Current Project Status
+---
 
-| Day   | Description                                                   | Status    |
-| ----- | ------------------------------------------------------------- | --------- |
-| Day 0 | Project Audit & Planning                                      | Completed |
-| Day 1 | Project Foundation & Authentication Setup                     | Completed |
-| Day 2 | Session Restoration, Protected Routes & Axios Interceptors    | Completed |
-| Day 3 | App Layout, Navigation & Theme Management                     | Completed |
+## 5. Current Project Status
+
+| Day | Description | Status |
+|---|---|---|
+| Day 0 | Project Audit & Planning | Completed |
+| Day 1 | Project Foundation & Authentication Setup | Completed |
+| Day 2 | Session Restoration, Protected Routes & Axios Interceptors | Completed |
+| Day 3 | App Layout, Navigation & Theme Management | Completed |
 | Day 4 | Change Password, Profile Photo Upload, Settings & Auth Review | Completed |
-| Day 5 | Home Feed & Posts Listing                                     | Completed |
-| Day 6 | Pagination, Feed Tabs, Refresh & Image Filter                 | Completed |
-| Day 7 | Frontend Search, Sorting & URL State                          | Completed |
-| Day 8 | Create Post, Image Upload & Preview                            | Completed |
+| Day 5 | Home Feed & Posts Listing | Completed |
+| Day 6 | Pagination, Feed Tabs, Refresh & Image Filter | Completed |
+| Day 7 | Frontend Search, Sorting & URL State | Completed |
+| Day 8 | Create Post, Image Upload & Preview | Completed |
 
-**Latest milestone:** Day 8 — Create Post, Image Upload & Preview completed and verified.
+**Latest milestone:** Day 8 — Create Post, Image Upload & Preview completed, audited, and verified.
 
-**Project status:** Days 0–8 completed. The full test suite passes (50/50 tests). `npm run lint` and `npm run build` both pass. The Day 8 commit is the remaining step.
+**Project status:** Days 0–8 completed. The full test suite passes (55/55 tests across 9 test files). `npm run lint` and `npm run build` both pass. The Day 8 audit improvements are ready for review and commit.

@@ -5,25 +5,12 @@ import { z } from 'zod'
 import { toast } from 'sonner'
 
 import { useCreatePost } from '@/features/posts/hooks/useCreatePost'
-
-const MAX_FILE_SIZE = 5 * 1024 * 1024
-
-const ALLOWED_FILE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+import { IMAGE_ACCEPT, imageSchema } from '@/shared/schemas/imageSchema'
 
 const createPostSchema = z
   .object({
     body: z.string().optional(),
-    image: z
-      .instanceof(File)
-      .refine(
-        (file) => ALLOWED_FILE_TYPES.includes(file.type),
-        'Please select a JPEG, PNG, or WebP image.',
-      )
-      .refine(
-        (file) => file.size <= MAX_FILE_SIZE,
-        'Image size must not exceed 5 MB.',
-      )
-      .optional(),
+    image: imageSchema.optional(),
   })
   .refine((values) => Boolean(values.body?.trim() || values.image), {
     message: 'Write something or select an image to create a post.',
@@ -43,7 +30,6 @@ function CreatePostForm() {
     handleSubmit,
     setValue,
     reset,
-
     formState: { errors },
   } = useForm<CreatePostFormValues>({
     resolver: zodResolver(createPostSchema),
@@ -52,8 +38,6 @@ function CreatePostForm() {
       image: undefined,
     },
   })
-
-
 
   useEffect(() => {
     return () => {
@@ -163,7 +147,7 @@ function CreatePostForm() {
           key={fileInputKey}
           id="post-image"
           type="file"
-          accept="image/jpeg,image/png,image/webp"
+          accept={IMAGE_ACCEPT}
           onChange={handleImageChange}
           className="sr-only"
         />

@@ -3,10 +3,7 @@ import { toast } from 'sonner'
 
 import { useRestoreSession } from '@/features/auth/hooks/useRestoreSession'
 import { useUploadProfilePhoto } from '@/features/auth/hooks/useUploadProfilePhoto'
-
-const MAX_FILE_SIZE = 5 * 1024 * 1024
-
-const ALLOWED_FILE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+import { IMAGE_ACCEPT, imageSchema } from '@/shared/schemas/imageSchema'
 
 function SettingsPage() {
   const { user } = useRestoreSession()
@@ -55,20 +52,16 @@ function SettingsPage() {
         <input
           key={fileInputKey}
           type="file"
-          accept="image/jpeg,image/png,image/webp"
+          accept={IMAGE_ACCEPT}
           onChange={(event) => {
             const file = event.target.files?.[0]
 
             if (!file) return
 
-            if (!ALLOWED_FILE_TYPES.includes(file.type)) {
-              toast.error('Please select a JPEG, PNG, or WebP image.')
-              event.target.value = ''
-              return
-            }
+            const validation = imageSchema.safeParse(file)
 
-            if (file.size > MAX_FILE_SIZE) {
-              toast.error('Image size must not exceed 5 MB.')
+            if (!validation.success) {
+              toast.error(validation.error.issues[0].message)
               event.target.value = ''
               return
             }
