@@ -646,7 +646,7 @@ Removed a redundant Load More test after retaining the more complete test that v
 
 ### Day 7 — Frontend Search, Sorting & URL State
 
-**Status:** Implementation completed; final full-suite validation pending
+**Status:** Completed and verified
 
 Implemented client-side search and sorting for the loaded Home Feed posts without changing the API requests, feed query keys, or server-state architecture.
 
@@ -740,6 +740,148 @@ The HomePage tests cover:
 
 ---
 
+### Day 8 — Create Post, Image Upload & Preview
+
+**Status:** Implementation completed and verified
+
+Implemented the Create Post feature, allowing authenticated users to publish text posts, image posts, or posts containing both text and an image.
+
+#### 1. API Verification
+
+Reviewed the `Route Academy - Route Posts API.postman_collection.json` collection.
+
+Create Post request:
+
+```http
+POST /posts
+```
+
+- Authentication: Bearer token.
+- Request body: `multipart/form-data`.
+- `body`: Text field.
+- `image`: File field.
+
+Verified successful Postman requests for:
+
+- Text-only posts.
+- Image-only posts.
+- Posts containing both text and an image.
+
+**Important API constraints:**
+
+- Both `body` and `image` are optional according to the observed successful requests.
+- The API collection does not document a maximum text length.
+- The API collection does not document image file types or maximum image size.
+- The frontend requires at least text or an image as a UI validation rule. This is a frontend decision, not a confirmed API requirement.
+- The frontend reuses the existing Settings image validation rules: JPEG, PNG, WebP, and a maximum size of 5 MB. These are application-level rules, not documented Create Post API restrictions.
+
+#### 2. TypeScript Types
+
+Updated `src/features/posts/types/post.types.ts`.
+
+Added:
+
+- `CreatePostInput` — represents the optional post body and image file.
+- `CreatedPost` — represents the post returned by the Create Post response.
+- `CreatePostResponse` — represents the API response envelope.
+
+Kept `CreatedPost` separate from the existing feed `Post` type because the Create Post response returns `user` as a string ID, while the feed response provides author information as an object.
+
+#### 3. API Service
+
+Updated `src/features/posts/services/postsService.ts`.
+
+Added `createPost`:
+
+- Creates a `FormData` instance.
+- Appends the trimmed body when provided.
+- Appends the selected image when provided.
+- Sends the request through the centralized Axios instance.
+- Uses the dedicated request and response types.
+
+No manual `Content-Type` header is set; the browser and Axios handle the multipart boundary.
+
+#### 4. Create Post Mutation
+
+Created `src/features/posts/hooks/useCreatePost.ts`.
+
+Implemented the mutation using TanStack Query's `useMutation`.
+
+After a successful request:
+
+- Invalidates queries using `postsQueryKeys.all`.
+- Refreshes the relevant feed queries, including For You and Following.
+
+The shared `['posts']` query-key prefix allows the mutation to invalidate the different feed variants without manually updating each cache entry.
+
+No optimistic update was implemented.
+
+#### 5. CreatePostForm
+
+Created `src/features/posts/components/CreatePostForm.tsx`.
+
+Implemented the form using React Hook Form and Zod.
+
+Features:
+
+- Optional post text.
+- Optional image selection.
+- Image preview using `URL.createObjectURL`.
+- Remove image action.
+- Image validation for JPEG, PNG, and WebP.
+- Maximum image size of 5 MB, reusing the existing Settings validation rules.
+- Validation requiring at least text or an image.
+- Cleanup of preview object URLs using `URL.revokeObjectURL`.
+- Accessible labels and validation messages using `role="alert"`.
+
+Submission behavior:
+
+- Disables the submit button while the mutation is pending.
+- Displays a publishing state.
+- Shows a success toast after successful creation.
+- Resets the form, preview, and file input after success.
+- Shows an error toast if the request fails.
+- Retains the entered text and selected image after failure.
+
+No character counter was added because the API documentation does not specify a text length limit.
+
+#### 6. Home Feed Integration
+
+Updated `src/features/posts/pages/HomePage.tsx`.
+
+- Added `CreatePostForm` above the feed.
+- Kept the existing feed tabs, search, sorting, pagination, and refresh behavior.
+- Did not change the existing feed query implementation.
+
+#### 7. Automated Tests
+
+Created `src/features/posts/components/CreatePostForm.test.tsx`.
+
+Added 6 tests covering:
+
+- Empty form validation.
+- Successful text-only submission.
+- Image preview and image-only submission.
+- Removing the selected image.
+- Clearing the form after successful submission.
+- Retaining form values after a failed submission.
+
+Updated the HomePage test rendering setup to provide the Query Client required by `CreatePostForm`.
+
+The HomePage test suite passes all 21 tests.
+
+**Full test result:** 8 test files passed, 50 tests passed.
+
+#### 8. Final Validation
+
+- `npm run test:run` — Passed (8 test files, 50/50 tests).
+- `npm run lint` — Passed.
+- `npm run build` — Passed, including TypeScript compilation.
+- Create Post API behavior — Manually verified through Postman for text-only, image-only, and combined posts.
+- Create Post form behavior — Covered by automated tests.
+
+**Build note:** Vite reports that the generated JavaScript chunk is `578.69 kB` after minification, exceeding the default 500 kB warning threshold. The production build succeeds. Bundle optimization and code splitting remain deferred.
+
 ## 4. Deferred Work
 
 The following items are intentionally postponed:
@@ -762,7 +904,8 @@ The following items are intentionally postponed:
 | Day 5 | Home Feed & Posts Listing                                     | Completed |
 | Day 6 | Pagination, Feed Tabs, Refresh & Image Filter                 | Completed |
 | Day 7 | Frontend Search, Sorting & URL State                          | Completed |
+| Day 8 | Create Post, Image Upload & Preview                            | Completed |
 
-**Latest milestone:** Day 7 — Frontend Search, Sorting & URL State completed and verified.
+**Latest milestone:** Day 8 — Create Post, Image Upload & Preview completed and verified.
 
-**Project status:** Days 0–7 completed. The full test suite passes (44/44 tests). `npm run lint` and `npm run build` both pass. The Day 7 commit is the remaining step.
+**Project status:** Days 0–8 completed. The full test suite passes (50/50 tests). `npm run lint` and `npm run build` both pass. The Day 8 commit is the remaining step.

@@ -6,6 +6,7 @@ import PostCardSkeleton from '@/features/posts/components/PostCardSkeleton'
 import PostList from '@/features/posts/components/PostList'
 import { useGetPosts } from '@/features/posts/hooks/useGetPosts'
 import type { PostsSource } from '@/features/posts/types/post.types'
+import CreatePostForm from '@/features/posts/components/CreatePostForm'
 
 type PostSortOption = 'newest' | 'oldest' | 'most-liked' | 'most-commented'
 
@@ -203,6 +204,8 @@ function HomePage() {
           </select>
         </label>
       </div>
+
+      <CreatePostForm />
 
       <div
         id="feed-panel"

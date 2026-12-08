@@ -62,3 +62,30 @@ export interface GetPostsParams {
   limit?: number
   hasImage?: boolean
 }
+
+export interface CreatePostInput {
+  body?: string
+  image?: File
+}
+
+export interface CreatedPost {
+  _id: string
+  id: string
+  body?: string
+  image?: string
+  privacy: string
+  user: string
+  sharedPost: null
+  likes: string[]
+  createdAt: string
+  likesCount: number
+  isShare: boolean
+}
+
+export interface CreatePostResponse {
+  success: boolean
+  message: string
+  data: {
+    post: CreatedPost
+  }
+}

@@ -1,4 +1,7 @@
+
+import type { ReactNode } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -85,11 +88,34 @@ const thirdPost = {
   likesCount: 2,
 }
 
-function renderHomePage(initialEntry = '/') {
+function renderHomePage(initialEntry = '/', children?: ReactNode) {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: {
+        retry: false,
+      },
+      mutations: {
+        retry: false,
+      },
+    },
+  })
+
+  function Wrapper({ children: page }: { children: ReactNode }) {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={[initialEntry]}>
+          {page}
+        </MemoryRouter>
+      </QueryClientProvider>
+    )
+  }
+
   return render(
-    <MemoryRouter initialEntries={[initialEntry]}>
+    <>
       <HomePage />
-    </MemoryRouter>,
+      {children}
+    </>,
+    { wrapper: Wrapper },
   )
 }
 
@@ -293,11 +319,7 @@ describe('HomePage', () => {
       }) as unknown as ReturnType<typeof useGetPosts>,
     )
 
-    rerender(
-      <MemoryRouter initialEntries={['/']}>
-        <HomePage />
-      </MemoryRouter>,
-    )
+    rerender(<HomePage />)
 
     expect(screen.getByText('My first test post')).toBeInTheDocument()
     expect(
@@ -387,12 +409,7 @@ describe('HomePage', () => {
       }) as unknown as ReturnType<typeof useGetPosts>,
     )
 
-    render(
-      <MemoryRouter initialEntries={['/?search=missing&sort=oldest']}>
-        <HomePage />
-        <LocationDisplay />
-      </MemoryRouter>,
-    )
+    renderHomePage('/?search=missing&sort=oldest', <LocationDisplay />)
 
     expect(screen.getByText('No results for "missing".')).toBeInTheDocument()
 
@@ -493,6 +510,7 @@ describe('HomePage', () => {
       screen.getByRole('button', { name: 'Load More' }),
     ).toBeInTheDocument()
   })
+
   it('shows the loaded-posts notice even when search has no matches', () => {
     mockedUseGetPosts.mockReturnValue(
       createMockResult({
@@ -593,12 +611,7 @@ describe('HomePage', () => {
       }) as unknown as ReturnType<typeof useGetPosts>,
     )
 
-    render(
-      <MemoryRouter initialEntries={['/?search=react']}>
-        <HomePage />
-        <LocationDisplay />
-      </MemoryRouter>,
-    )
+    renderHomePage('/?search=react', <LocationDisplay />)
 
     fireEvent.change(screen.getByRole('combobox', { name: 'Sort by' }), {
       target: { value: 'oldest' },

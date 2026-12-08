@@ -1,5 +1,7 @@
 import axiosInstance from '@/shared/lib/axios'
 import type {
+  CreatePostInput,
+  CreatePostResponse,
   GetPostsParams,
   GetPostsResponse,
 } from '@/features/posts/types/post.types'
@@ -23,6 +25,27 @@ export async function getPosts(
   const { data } = await axiosInstance.get<GetPostsResponse>(endpoint, {
     params: requestParams,
   })
+
+  return data
+}
+
+export async function createPost(
+  input: CreatePostInput,
+): Promise<CreatePostResponse> {
+  const formData = new FormData()
+
+  if (input.body?.trim()) {
+    formData.append('body', input.body.trim())
+  }
+
+  if (input.image) {
+    formData.append('image', input.image)
+  }
+
+  const { data } = await axiosInstance.post<CreatePostResponse>(
+    '/posts',
+    formData,
+  )
 
   return data
 }
