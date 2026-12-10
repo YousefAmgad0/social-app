@@ -947,6 +947,23 @@ The following items are intentionally postponed:
 | Day 6 | Pagination, Feed Tabs, Refresh & Image Filter | Completed |
 | Day 7 | Frontend Search, Sorting & URL State | Completed |
 | Day 8 | Create Post, Image Upload & Preview | Completed |
+| Day 9 | Edit Post, Delete Post & Confirmation Dialogs | Completed |
+
+**Latest milestone:** Day 9 — Edit Post, Delete Post & Confirmation Dialogs completed.
+
+**Project status:** Days 0–9 completed. Targeted HomePage tests passed (9/9). `npm run lint` and `npm run build` both pass. The final full test suite result still needs confirmation.
+
+| Day | Description | Status |
+|---|---|---|
+| Day 0 | Project Audit & Planning | Completed |
+| Day 1 | Project Foundation & Authentication Setup | Completed |
+| Day 2 | Session Restoration, Protected Routes & Axios Interceptors | Completed |
+| Day 3 | App Layout, Navigation & Theme Management | Completed |
+| Day 4 | Change Password, Profile Photo Upload, Settings & Auth Review | Completed |
+| Day 5 | Home Feed & Posts Listing | Completed |
+| Day 6 | Pagination, Feed Tabs, Refresh & Image Filter | Completed |
+| Day 7 | Frontend Search, Sorting & URL State | Completed |
+| Day 8 | Create Post, Image Upload & Preview | Completed |
 
 **Latest milestone:** Day 8 — Create Post, Image Upload & Preview completed, audited, and verified.
 

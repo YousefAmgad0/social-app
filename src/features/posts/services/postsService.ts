@@ -4,6 +4,8 @@ import type {
   CreatePostResponse,
   GetPostsParams,
   GetPostsResponse,
+  UpdatePostInput,
+  UpdatePostResponse,
 } from '@/features/posts/types/post.types'
 
 export async function getPosts(
@@ -48,4 +50,30 @@ export async function createPost(
   )
 
   return data
+}
+
+export async function updatePost(
+  postId: string,
+  input: UpdatePostInput,
+): Promise<UpdatePostResponse> {
+  const formData = new FormData()
+
+  if (input.body !== undefined) {
+    formData.append('body', input.body)
+  }
+
+  if (input.image) {
+    formData.append('image', input.image)
+  }
+
+  const { data } = await axiosInstance.put<UpdatePostResponse>(
+    `/posts/${postId}`,
+    formData,
+  )
+
+  return data
+}
+
+export async function deletePost(postId: string): Promise<void> {
+  await axiosInstance.delete(`/posts/${postId}`)
 }

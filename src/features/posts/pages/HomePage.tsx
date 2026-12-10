@@ -1,4 +1,6 @@
+
 import { useMemo, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 
 import FeedTabs from '@/features/posts/components/FeedTabs'
@@ -7,6 +9,8 @@ import PostList from '@/features/posts/components/PostList'
 import { useGetPosts } from '@/features/posts/hooks/useGetPosts'
 import type { PostsSource } from '@/features/posts/types/post.types'
 import CreatePostForm from '@/features/posts/components/CreatePostForm'
+import { authQueryKeys } from '@/features/auth/queryKeys'
+import type { AuthUser } from '@/features/auth/types/auth.types'
 
 type PostSortOption = 'newest' | 'oldest' | 'most-liked' | 'most-commented'
 
@@ -21,6 +25,12 @@ function HomePage() {
   const [activeTab, setActiveTab] = useState<PostsSource>('all')
   const [hasImage, setHasImage] = useState(false)
   const [searchParams, setSearchParams] = useSearchParams()
+
+  const queryClient = useQueryClient()
+
+  const currentUser = queryClient.getQueryData<AuthUser>(
+    authQueryKeys.session(),
+  )
 
   const searchTerm = searchParams.get('search')?.trim() ?? ''
   const sortParam = searchParams.get('sort')
@@ -245,10 +255,14 @@ function HomePage() {
               Showing {filteredPosts.length} posts
             </p>
 
-            <PostList posts={filteredPosts} />
+            <PostList
+              posts={filteredPosts}
+              currentUserId={currentUser?._id}
+            />
           </>
         )}
       </div>
+
       {hasNextPage && (
         <div className="flex flex-col items-center gap-2">
           <button

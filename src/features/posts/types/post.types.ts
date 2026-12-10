@@ -1,3 +1,4 @@
+
 export interface PostAuthor {
   _id: string
   name: string
@@ -68,6 +69,11 @@ export interface CreatePostInput {
   image?: File
 }
 
+export interface UpdatePostInput {
+  body?: string
+  image?: File
+}
+
 export interface CreatedPost {
   _id: string
   id: string
@@ -83,6 +89,14 @@ export interface CreatedPost {
 }
 
 export interface CreatePostResponse {
+  success: boolean
+  message: string
+  data: {
+    post: CreatedPost
+  }
+}
+
+export interface UpdatePostResponse {
   success: boolean
   message: string
   data: {
