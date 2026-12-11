@@ -921,6 +921,344 @@ Final validation:
 **Build note:** Vite reports that the generated JavaScript chunk is `578.52 kB` after minification, exceeding the default 500 kB warning threshold. The production build succeeds. Bundle optimization and code splitting remain deferred.
 
 ---
+---
+
+### Day 9 — Edit Post, Delete Post & Confirmation Dialogs
+
+**Status:** Implementation completed, audited, and verified
+
+Implemented post editing and deletion, including ownership-based post actions, accessible confirmation dialogs, and TanStack Query cache updates.
+
+#### 1. API Verification
+
+Verified the post update and delete operations using the authoritative Route Posts API collection and Postman.
+
+**Update Post**
+
+```http
+PATCH /posts/{{postId}}
+```
+
+- Authentication: Bearer token.
+- Request body supports optional `body` and `image` fields.
+- Uses `multipart/form-data` when sending post data.
+- A successful update returned `post updated successfully`.
+
+**Delete Post**
+
+- Implemented the delete operation using the documented post deletion endpoint.
+- Success is determined from the HTTP response status.
+- No undocumented response body structure is assumed.
+
+**Important API constraints:**
+
+- Updating a post without selecting a new image does not explicitly remove its existing image.
+- Image deletion behavior was not confirmed, so the frontend does not assume that omitting the image removes it.
+- Non-owner authorization behavior was considered during verification. Do not assume undocumented permission behavior.
+
+#### 2. TypeScript Types
+
+Updated `src/features/posts/types/post.types.ts`.
+
+- Added `UpdatePostInput` with optional `body` and `image` fields.
+- Kept post-related request and response types in the dedicated types file.
+- Avoided defining API types inline inside service functions.
+
+#### 3. API Services
+
+Updated `src/features/posts/services/postsService.ts`.
+
+Added the update and delete service functions.
+
+**Update Post:**
+
+- Creates `FormData`.
+- Appends `body` only when it is provided.
+- Appends `image` only when a new image is selected.
+- Sends the request through the centralized Axios instance.
+
+**Delete Post:**
+
+- Sends the delete request for the specified post.
+- Checks the HTTP status to determine whether the operation succeeded.
+
+#### 4. Mutation Hooks & Cache Management
+
+Created:
+
+- `useUpdatePost.ts`
+- `useDeletePost.ts`
+
+Both use TanStack Query's `useMutation`.
+
+After successful mutations, the relevant post queries are invalidated so the displayed data can refresh.
+
+#### 5. Post Actions Menu
+
+Created `PostActionsMenu.tsx`.
+
+- Provides Edit and Delete actions.
+- Uses a React ref to manage the menu element.
+- Handles outside clicks and Escape key behavior.
+- Uses callbacks supplied by the parent component to trigger the corresponding action.
+
+Updated `PostCard.tsx` to display the actions for the current user's posts.
+
+The current user ID is passed from the page through `PostList` to `PostCard`, allowing the component to determine whether the post belongs to the authenticated user.
+
+#### 6. Edit Post Dialog
+
+Created `EditPostDialog.tsx`.
+
+- Uses a native HTML `<dialog>`.
+- Implements the edit form using React Hook Form and Zod.
+- Supports updating post text and selecting a replacement image.
+- Uses `useId` for accessible form field IDs.
+- Provides image preview using `URL.createObjectURL`.
+- Cleans up preview object URLs.
+- Prevents submission when no actual post changes have been made.
+- Handles pending, success, and error states.
+
+#### 7. Confirmation Dialog
+
+Created `ConfirmDialog.tsx`.
+
+- Uses the native HTML `<dialog>` element.
+- Uses `showModal()` to display a modal confirmation dialog.
+- Implements `role="alertdialog"`.
+- Connects the dialog title and description through accessible attributes.
+- Supports confirmation and cancellation callbacks.
+- Handles Escape key behavior and focus return.
+
+The same reusable dialog is used for post deletion rather than creating a separate confirmation implementation.
+
+#### 8. Post Details & Feed Integration
+
+Updated:
+
+- `PostCard.tsx`
+- `PostList.tsx`
+- `HomePage.tsx`
+
+Integrated editing and deletion into the existing feed while keeping the existing feed behavior intact.
+
+#### 9. Final Validation
+
+- `npm run lint` — Passed.
+- `npm run build` — Passed, including TypeScript compilation.
+- `npm run test:run` — Executed as part of the full test suite.
+- Post editing and deletion flows — Manually verified.
+
+**Build note:** The generated JavaScript chunk still exceeds Vite's default 500 kB warning threshold. The production build succeeds. Bundle optimization and code splitting remain deferred.
+
+---
+
+### Day 10 — Post Details Page
+
+**Status:** Implementation completed, audited, and verified
+
+Implemented a dedicated Post Details page that allows users to open and view an individual post.
+
+#### 1. API Verification
+
+Verified the Get Single Post endpoint.
+
+```http
+GET /posts/{{postId}}
+```
+
+- Authentication: Bearer token.
+- A successful response returns the post under `data.post`.
+- Tested an invalid/non-existing post ID.
+- The API returned HTTP 404 Not Found with the message `Post Not Found`.
+
+#### 2. Query Keys & Data Fetching
+
+Updated `postsQueryKeys` to support individual post details.
+
+Added:
+
+- `postsQueryKeys.detail(postId)`
+
+Created `useGetPost.ts` using TanStack Query to retrieve a single post.
+
+The post ID is included in the query key so each post has its own cached query.
+
+#### 3. Post Details Page
+
+Created `PostDetailsPage.tsx`.
+
+Implemented:
+
+- Fetching and displaying an individual post.
+- Loading state.
+- Error handling.
+- Dedicated Not Found state for a non-existing post.
+- Displaying the post using the existing post UI.
+- Supporting the current user's post actions.
+
+#### 4. Routing Integration
+
+Updated the application routing structure.
+
+Added:
+
+```text
+/posts/:postId
+```
+
+Updated the post date/link in `PostCard` to navigate to the corresponding Post Details page.
+
+#### 5. Edit & Delete Integration
+
+Integrated the existing edit and delete functionality into the Post Details page.
+
+After deleting a post from its details page:
+
+- The relevant post query is removed from the cache.
+- The user is redirected to the Home page.
+
+The existing feed and details query caches are handled through TanStack Query.
+
+#### 6. API Error Handling
+
+Verified the behavior for a non-existing post ID.
+
+- HTTP 404 is handled by the Post Details page.
+- The user sees a dedicated Not Found state instead of a generic application failure.
+
+#### 7. Automated Tests & Final Validation
+
+- Full test suite — Passed (10 test files, 60/60 tests).
+- `npm run lint` — Passed.
+- `npm run build` — Passed, including TypeScript compilation.
+- Post Details API behavior — Manually verified through Postman.
+- Invalid post ID / HTTP 404 behavior — Verified.
+
+**Build note:** Vite continues to report a chunk-size warning above 500 kB. The production build succeeds. Bundle optimization and code splitting remain deferred.
+
+---
+
+### Day 11 — Like & Unlike Posts
+
+**Status:** Implementation completed, manually tested, and verified
+
+Implemented Like and Unlike functionality for posts in both the Home Feed and Post Details page.
+
+#### 1. API Verification
+
+Verified the Like Post endpoint using Postman.
+
+```http
+PUT /posts/{{postId}}/like
+```
+
+- Authentication: Bearer token.
+- No request body is required.
+- The same endpoint toggles the authenticated user's like state.
+
+Verified both operations:
+
+**Like:**
+
+- `data.liked: true`
+- `data.likesCount` increased.
+
+**Unlike:**
+
+- `data.liked: false`
+- `data.likesCount` decreased.
+
+The response includes the updated post, the `likes` array containing user ID strings, and `likesCount`.
+
+#### 2. TypeScript Types
+
+Updated `src/features/posts/types/post.types.ts`.
+
+Added:
+
+- `LikePostResultPost`
+- `LikePostResponse`
+
+Kept `LikePostResultPost` separate from the full feed `Post` type because the Like response does not include every field available in the feed response.
+
+No missing response fields were invented or assumed.
+
+#### 3. API Service
+
+Updated `src/features/posts/services/postsService.ts`.
+
+Added `likePost(postId)`:
+
+- Sends a `PUT` request to the verified endpoint.
+- Does not send a request body.
+- Uses the dedicated response type.
+
+#### 4. Like Mutation Hook
+
+Created `src/features/posts/hooks/useLikePost.ts`.
+
+Implemented the mutation using TanStack Query's `useMutation`.
+
+After a successful request:
+
+- Updates the corresponding Post Details cache using `setQueryData`.
+- Merges the updated post returned by the API into the existing cached post.
+- Invalidates all feed query variants using the shared posts query-key prefix.
+
+The feed queries are refetched so the displayed like state and count stay synchronized.
+
+No optimistic update was implemented.
+
+#### 5. PostCard Integration
+
+Updated `PostCard.tsx`.
+
+- Uses `useLikePost`.
+- Determines whether the current user liked the post by checking their ID in `post.likes`.
+- Displays Like or Unlike depending on the current state.
+- Displays the current `likesCount`.
+- Disables the action while the mutation is pending.
+- Disables the action when the current user ID is unavailable.
+- Uses `aria-pressed` to communicate the toggle state accessibly.
+- Displays an error toast if the mutation fails.
+
+#### 6. Feed & Post Details Integration
+
+The current user ID is passed through the existing component structure:
+
+- `HomePage` passes the current user ID to `PostList`.
+- `PostList` passes it to `PostCard`.
+- `PostDetailsPage` also passes the current user ID to `PostCard`.
+
+This keeps the Like state consistent between the Home Feed and Post Details page.
+
+#### 7. Manual Verification
+
+Tested Like and Unlike through the application.
+
+Verified that:
+
+- Like changes the button state.
+- Unlike changes the button state back.
+- The likes count updates correctly.
+- The Feed and Post Details pages display consistent state.
+- The API response is reflected in the relevant query caches.
+
+#### 8. Final Validation
+
+- `npm run lint` — Passed.
+- `npm run build` — Passed, including TypeScript compilation.
+- `npm run test:run` — Passed (10 test files, 60/60 tests).
+- Like and Unlike API behavior — Manually verified through Postman.
+- Like and Unlike UI behavior — Manually verified in the Feed and Post Details pages.
+
+**Testing note:** The existing full test suite passes. Dedicated automated tests for the Like mutation were not added in this milestone.
+
+**Build note:** Vite reports that the generated JavaScript chunk is `592.41 kB` after minification, exceeding the default 500 kB warning threshold. The production build succeeds. Bundle optimization and code splitting remain deferred.
+
+---
+
 ## 4. Deferred Work
 
 The following items are intentionally postponed:
@@ -929,7 +1267,7 @@ The following items are intentionally postponed:
 - Any refresh-token implementation unless supported by the API documentation.
 - Notifications functionality.
 - Actual feature implementation for the placeholder pages.
-- Comments, likes, bookmarks, and other post interactions until their planned implementation phase.
+- Comments and bookmarks until their planned implementation phase.
 
 ---
 
@@ -948,9 +1286,10 @@ The following items are intentionally postponed:
 | Day 8 | Create Post, Image Upload & Preview | Completed |
 | Day 9 | Edit Post, Delete Post & Confirmation Dialogs | Completed |
 | Day 10 | Post Details Page | Completed |
+| Day 11 | Like & Unlike Posts | Completed |
 
-**Latest milestone:** Day 10 — Post Details Page completed, audited, and verified.
+**Latest milestone:** Day 11 — Like & Unlike Posts completed, manually tested, and verified.
 
-**Project status:** Days 0–10 completed. The full test suite passes (60/60 tests across 10 test files). `npm run lint` passes. `npm run build` passes.
+**Project status:** Days 0–11 completed. The full test suite passes (60/60 tests across 10 test files). `npm run lint` passes. `npm run build` passes.
 
-**Latest API verification:** The Get Single Post endpoint returns HTTP 404 Not Found with `Post Not Found` for a non-existing post ID. The frontend handles this response with a dedicated Not Found state.
+**Latest API verification:** The Like Post endpoint (`PUT /posts/{{postId}}/like`) toggles the authenticated user's like state. The response includes the updated post, `liked` state, and `likesCount`. Both Like and Unlike behavior were manually verified in the Feed and Post Details pages.
