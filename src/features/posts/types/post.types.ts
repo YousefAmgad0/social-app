@@ -55,6 +55,14 @@ export interface GetPostsResponse {
   }
 }
 
+export interface GetPostResponse {
+  success: boolean
+  message: string
+  data: {
+    post: Post
+  }
+}
+
 export type PostsSource = 'all' | 'following'
 
 export interface GetPostsParams {

@@ -2,6 +2,7 @@ import axiosInstance from '@/shared/lib/axios'
 import type {
   CreatePostInput,
   CreatePostResponse,
+  GetPostResponse,
   GetPostsParams,
   GetPostsResponse,
   UpdatePostInput,
@@ -27,6 +28,12 @@ export async function getPosts(
   const { data } = await axiosInstance.get<GetPostsResponse>(endpoint, {
     params: requestParams,
   })
+
+  return data
+}
+
+export async function getPost(postId: string): Promise<GetPostResponse> {
+  const { data } = await axiosInstance.get<GetPostResponse>(`/posts/${postId}`)
 
   return data
 }

@@ -16,6 +16,7 @@ import AuthLayout from '@/layouts/AuthLayout'
 import ProtectedRoute from '@/features/auth/components/ProtectedRoute'
 import GuestRoute from '@/features/auth/components/GuestRoute'
 import ChangePasswordPage from '@/features/auth/pages/ChangePasswordPage'
+import PostDetailsPage from '@/features/posts/pages/PostDetailsPage'
 
 function AppRouter() {
   return (
@@ -32,6 +33,7 @@ function AppRouter() {
             path="/settings/change-password"
             element={<ChangePasswordPage />}
           />
+          <Route path="/posts/:postId" element={<PostDetailsPage />} />
         </Route>
       </Route>
 

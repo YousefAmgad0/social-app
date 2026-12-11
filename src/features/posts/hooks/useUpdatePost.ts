@@ -17,9 +17,13 @@ export function useUpdatePost() {
     mutationFn: ({ postId, input }: UpdatePostVariables) =>
       updatePost(postId, input),
 
-    onSuccess: () => {
+    onSuccess: (_data, { postId }) => {
       queryClient.invalidateQueries({
-        queryKey: postsQueryKeys.all,
+        queryKey: postsQueryKeys.feed(),
+      })
+
+      queryClient.invalidateQueries({
+        queryKey: postsQueryKeys.detail(postId),
       })
     },
   })

@@ -1,5 +1,6 @@
 
 import { useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import ConfirmDialog from '@/features/posts/components/ConfirmDialog'
@@ -11,6 +12,7 @@ import type { Post } from '@/features/posts/types/post.types'
 interface PostCardProps {
   post: Post
   currentUserId?: string
+  onPostDeleted?: () => void
 }
 
 function formatPostDate(date: string): string {
@@ -35,7 +37,11 @@ function getInitials(name: string): string {
     .join('')
 }
 
-function PostCard({ post, currentUserId }: PostCardProps) {
+function PostCard({
+  post,
+  currentUserId,
+  onPostDeleted,
+}: PostCardProps) {
   const [isEditOpen, setIsEditOpen] = useState(false)
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
 
@@ -52,6 +58,7 @@ function PostCard({ post, currentUserId }: PostCardProps) {
       onSuccess: () => {
         toast.success('Post deleted successfully')
         setIsDeleteOpen(false)
+        onPostDeleted?.()
       },
       onError: () => {
         toast.error('Failed to delete post. Please try again.')
@@ -87,12 +94,14 @@ function PostCard({ post, currentUserId }: PostCardProps) {
               @{post.user.username}
             </p>
 
-            <time
-              dateTime={post.createdAt}
-              className="text-xs text-slate-500 dark:text-slate-400"
+            <Link
+              to={`/posts/${post.id}`}
+              className="text-xs text-slate-500 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 dark:text-slate-400"
             >
-              {formatPostDate(post.createdAt)}
-            </time>
+              <time dateTime={post.createdAt}>
+                {formatPostDate(post.createdAt)}
+              </time>
+            </Link>
           </div>
 
           {isOwner && (

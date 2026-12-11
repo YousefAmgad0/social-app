@@ -6,6 +6,6 @@ export const postsQueryKeys = {
   feed: (params: Omit<GetPostsParams, 'page'> = {}) =>
     [...postsQueryKeys.all, 'feed', params] as const,
 
-  details: (postId: string) =>
-    [...postsQueryKeys.all, 'details', postId] as const,
+  detail: (postId: string) =>
+    [...postsQueryKeys.all, 'detail', postId] as const,
 }

@@ -8,9 +8,15 @@ export function useDeletePost() {
 
   return useMutation({
     mutationFn: (postId: string) => deletePost(postId),
-    onSuccess: () => {
+
+    onSuccess: (_data, postId) => {
+      queryClient.removeQueries({
+        queryKey: postsQueryKeys.detail(postId),
+        exact: true,
+      })
+
       queryClient.invalidateQueries({
-        queryKey: postsQueryKeys.all,
+        queryKey: postsQueryKeys.feed(),
       })
     },
   })

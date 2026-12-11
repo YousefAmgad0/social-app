@@ -1,8 +1,7 @@
-
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import axiosInstance from '@/shared/lib/axios'
-import { createPost } from '@/features/posts/services/postsService'
+import { createPost, getPost } from '@/features/posts/services/postsService'
 import type { CreatePostResponse } from '@/features/posts/types/post.types'
 
 vi.mock('@/shared/lib/axios', () => ({
@@ -12,7 +11,35 @@ vi.mock('@/shared/lib/axios', () => ({
   },
 }))
 
+const mockedGet = vi.mocked(axiosInstance.get)
 const mockedPost = vi.mocked(axiosInstance.post)
+
+describe('getPost', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('fetches a single post by its ID', async () => {
+    const response = {
+      success: true,
+      message: 'success',
+      data: {
+        post: {
+          _id: 'post-1',
+          id: 'post-1',
+        },
+      },
+    }
+
+    mockedGet.mockResolvedValue({ data: response } as never)
+
+    const result = await getPost('post-1')
+
+    expect(mockedGet).toHaveBeenCalledTimes(1)
+    expect(mockedGet).toHaveBeenCalledWith('/posts/post-1')
+    expect(result).toEqual(response)
+  })
+})
 
 describe('createPost', () => {
   beforeEach(() => {
@@ -52,10 +79,7 @@ describe('createPost', () => {
     })
 
     expect(mockedPost).toHaveBeenCalledTimes(1)
-    expect(mockedPost).toHaveBeenCalledWith(
-      '/posts',
-      expect.any(FormData),
-    )
+    expect(mockedPost).toHaveBeenCalledWith('/posts', expect.any(FormData))
 
     const formData = mockedPost.mock.calls[0][1] as FormData
 
