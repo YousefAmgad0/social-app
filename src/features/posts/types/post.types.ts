@@ -111,3 +111,28 @@ export interface UpdatePostResponse {
     post: CreatedPost
   }
 }
+
+
+export interface LikePostResultPost {
+  _id: string
+  id: string
+  body?: string
+  image?: string
+  privacy: string
+  user: PostAuthor
+  sharedPost: unknown
+  likes: string[]
+  createdAt: string
+  likesCount: number
+  isShare: boolean
+}
+
+export interface LikePostResponse {
+  success: boolean
+  message: string
+  data: {
+    liked: boolean
+    likesCount: number
+    post: LikePostResultPost
+  }
+}

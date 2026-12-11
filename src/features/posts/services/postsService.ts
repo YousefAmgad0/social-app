@@ -5,6 +5,7 @@ import type {
   GetPostResponse,
   GetPostsParams,
   GetPostsResponse,
+  LikePostResponse,
   UpdatePostInput,
   UpdatePostResponse,
 } from '@/features/posts/types/post.types'
@@ -83,4 +84,14 @@ export async function updatePost(
 
 export async function deletePost(postId: string): Promise<void> {
   await axiosInstance.delete(`/posts/${postId}`)
+}
+
+export async function likePost(
+  postId: string,
+): Promise<LikePostResponse> {
+  const { data } = await axiosInstance.put<LikePostResponse>(
+    `/posts/${postId}/like`,
+  )
+
+  return data
 }

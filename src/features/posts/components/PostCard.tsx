@@ -1,4 +1,3 @@
-
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -7,6 +6,7 @@ import ConfirmDialog from '@/features/posts/components/ConfirmDialog'
 import EditPostDialog from '@/features/posts/components/EditPostDialog'
 import PostActionsMenu from '@/features/posts/components/PostActionsMenu'
 import { useDeletePost } from '@/features/posts/hooks/useDeletePost'
+import { useLikePost } from '@/features/posts/hooks/useLikePost'
 import type { Post } from '@/features/posts/types/post.types'
 
 interface PostCardProps {
@@ -37,21 +37,26 @@ function getInitials(name: string): string {
     .join('')
 }
 
-function PostCard({
-  post,
-  currentUserId,
-  onPostDeleted,
-}: PostCardProps) {
+function PostCard({ post, currentUserId, onPostDeleted }: PostCardProps) {
   const [isEditOpen, setIsEditOpen] = useState(false)
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
 
   const menuButtonRef = useRef<HTMLButtonElement>(null)
 
   const deletePostMutation = useDeletePost()
+  const likePostMutation = useLikePost()
 
-  const isOwner = Boolean(
-    currentUserId && post.user._id === currentUserId,
-  )
+  const isOwner = Boolean(currentUserId && post.user._id === currentUserId)
+
+  const isLiked = Boolean(currentUserId && post.likes.includes(currentUserId))
+
+  function handleLike() {
+    likePostMutation.mutate(post._id, {
+      onError: () => {
+        toast.error('Failed to update like. Please try again.')
+      },
+    })
+  }
 
   function handleDelete() {
     deletePostMutation.mutate(post._id, {
@@ -129,6 +134,24 @@ function PostCard({
         )}
 
         <footer className="mt-4 flex items-center gap-5 border-t border-slate-100 pt-3 text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
+          <button
+            type="button"
+            onClick={handleLike}
+            disabled={!currentUserId || likePostMutation.isPending}
+            aria-pressed={isLiked}
+            className={`font-medium transition hover:text-indigo-600 disabled:cursor-not-allowed disabled:opacity-60 ${
+              isLiked
+                ? 'text-indigo-600 dark:text-indigo-400'
+                : 'text-slate-500 dark:text-slate-400'
+            }`}
+          >
+            {likePostMutation.isPending
+              ? 'Updating...'
+              : isLiked
+                ? 'Unlike'
+                : 'Like'}
+          </button>
+
           <span>
             {post.likesCount} {post.likesCount === 1 ? 'Like' : 'Likes'}
           </span>
