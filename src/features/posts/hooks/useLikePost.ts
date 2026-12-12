@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { likePost } from '@/features/posts/services/postsService'
 import { postsQueryKeys } from '@/features/posts/queryKeys'
-import type { GetPostResponse } from '@/features/posts/types/post.types'
+import type { Post } from '@/features/posts/types/post.types'
 
 export function useLikePost() {
   const queryClient = useQueryClient()
@@ -11,22 +11,16 @@ export function useLikePost() {
     mutationFn: (postId: string) => likePost(postId),
 
     onSuccess: (response, postId) => {
-      queryClient.setQueryData<GetPostResponse>(
+      queryClient.setQueryData<Post>(
         postsQueryKeys.detail(postId),
-        (oldData) => {
-          if (!oldData) {
-            return oldData
+        (oldPost) => {
+          if (!oldPost) {
+            return oldPost
           }
 
           return {
-            ...oldData,
-            data: {
-              ...oldData.data,
-              post: {
-                ...oldData.data.post,
-                ...response.data.post,
-              },
-            },
+            ...oldPost,
+            ...response.data.post,
           }
         },
       )
