@@ -1,4 +1,3 @@
-
 import { useEffect, useId, useRef } from 'react'
 import type { RefObject } from 'react'
 
@@ -7,6 +6,7 @@ interface ConfirmDialogProps {
   title: string
   description: string
   confirmLabel: string
+  pendingLabel?: string
   isPending: boolean
   onConfirm: () => void
   onOpenChange: (open: boolean) => void
@@ -18,6 +18,7 @@ function ConfirmDialog({
   title,
   description,
   confirmLabel,
+  pendingLabel = 'Deleting...',
   isPending,
   onConfirm,
   onOpenChange,
@@ -96,7 +97,7 @@ function ConfirmDialog({
             disabled={isPending}
             className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {isPending ? 'Deleting...' : confirmLabel}
+            {isPending ? pendingLabel : confirmLabel}
           </button>
         </div>
       </div>

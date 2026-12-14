@@ -28,6 +28,9 @@ export function useLikePost() {
       queryClient.invalidateQueries({
         queryKey: [...postsQueryKeys.all, 'feed'],
       })
+      queryClient.invalidateQueries({
+        queryKey: postsQueryKeys.likes(postId),
+      })
     },
   })
 }

@@ -5,8 +5,13 @@ import { toast } from 'sonner'
 import ConfirmDialog from '@/features/posts/components/ConfirmDialog'
 import EditPostDialog from '@/features/posts/components/EditPostDialog'
 import PostActionsMenu from '@/features/posts/components/PostActionsMenu'
+import PostLikesDialog from '@/features/posts/components/PostLikesDialog'
+import SharePostDialog, {
+  type SharePostResult,
+} from '@/features/posts/components/SharePostDialog'
 import { useDeletePost } from '@/features/posts/hooks/useDeletePost'
 import { useLikePost } from '@/features/posts/hooks/useLikePost'
+import { copyToClipboard } from '@/shared/lib/copyToClipboard'
 import type { Post } from '@/features/posts/types/post.types'
 
 interface PostCardProps {
@@ -40,8 +45,12 @@ function getInitials(name: string): string {
 function PostCard({ post, currentUserId, onPostDeleted }: PostCardProps) {
   const [isEditOpen, setIsEditOpen] = useState(false)
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
+  const [isLikesOpen, setIsLikesOpen] = useState(false)
+  const [isShareOpen, setIsShareOpen] = useState(false)
 
   const menuButtonRef = useRef<HTMLButtonElement>(null)
+  const likesButtonRef = useRef<HTMLButtonElement>(null)
+  const shareButtonRef = useRef<HTMLButtonElement>(null)
 
   const deletePostMutation = useDeletePost()
   const likePostMutation = useLikePost()
@@ -69,6 +78,33 @@ function PostCard({ post, currentUserId, onPostDeleted }: PostCardProps) {
         toast.error('Failed to delete post. Please try again.')
       },
     })
+  }
+
+  async function handleCopyLink() {
+    const postUrl = `${window.location.origin}/posts/${post.id}`
+    const copied = await copyToClipboard(postUrl)
+
+    if (copied) {
+      toast.success('Link copied')
+    } else {
+      toast.error('Failed to copy link')
+    }
+  }
+
+  function handleShareResult(result: SharePostResult) {
+    switch (result) {
+      case 'success':
+        toast.success('Post shared successfully')
+        break
+
+      case 'already-shared':
+        toast.error('You have already shared this post')
+        break
+
+      case 'error':
+        toast.error('Failed to share post. Please try again.')
+        break
+    }
   }
 
   return (
@@ -124,6 +160,62 @@ function PostCard({ post, currentUserId, onPostDeleted }: PostCardProps) {
           </p>
         )}
 
+        {post.sharedPost && (
+          <section
+            aria-label="Original shared post"
+            className="mt-4 overflow-hidden rounded-lg border border-slate-200 dark:border-slate-600"
+          >
+            <div className="flex items-center gap-3 p-3">
+              {post.sharedPost.user.photo ? (
+                <img
+                  src={post.sharedPost.user.photo}
+                  alt={`${post.sharedPost.user.name}'s profile`}
+                  className="h-9 w-9 shrink-0 rounded-full object-cover"
+                />
+              ) : (
+                <div
+                  aria-label={`${post.sharedPost.user.name}'s initials`}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-sm font-semibold text-indigo-700 dark:bg-indigo-900 dark:text-indigo-200"
+                >
+                  {getInitials(post.sharedPost.user.name)}
+                </div>
+              )}
+
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  {post.sharedPost.user.name}
+                </p>
+
+                <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                  @{post.sharedPost.user.username}
+                </p>
+              </div>
+            </div>
+
+            {post.sharedPost.body && (
+              <p className="whitespace-pre-wrap break-words px-3 pb-3 text-sm leading-7 text-slate-800 dark:text-slate-200">
+                {post.sharedPost.body}
+              </p>
+            )}
+
+            {post.sharedPost.image && (
+              <img
+                src={post.sharedPost.image}
+                alt={`Original post by ${post.sharedPost.user.name}`}
+                loading="lazy"
+                className="max-h-[400px] w-full object-cover"
+              />
+            )}
+
+            <Link
+              to={`/posts/${post.sharedPost.id}`}
+              className="block border-t border-slate-200 px-3 py-2 text-xs font-medium text-indigo-600 hover:underline dark:border-slate-600 dark:text-indigo-400"
+            >
+              View original post
+            </Link>
+          </section>
+        )}
+
         {post.image && (
           <img
             src={post.image}
@@ -133,7 +225,7 @@ function PostCard({ post, currentUserId, onPostDeleted }: PostCardProps) {
           />
         )}
 
-        <footer className="mt-4 flex items-center gap-5 border-t border-slate-100 pt-3 text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
+        <footer className="mt-4 flex flex-wrap items-center gap-5 border-t border-slate-100 pt-3 text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
           <button
             type="button"
             onClick={handleLike}
@@ -152,16 +244,58 @@ function PostCard({ post, currentUserId, onPostDeleted }: PostCardProps) {
                 : 'Like'}
           </button>
 
-          <span>
+          <button
+            ref={likesButtonRef}
+            type="button"
+            aria-haspopup="dialog"
+            aria-label={`View ${post.likesCount} likes`}
+            onClick={() => setIsLikesOpen(true)}
+            className="transition hover:text-indigo-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+          >
             {post.likesCount} {post.likesCount === 1 ? 'Like' : 'Likes'}
-          </span>
+          </button>
 
           <span>
             {post.commentsCount}{' '}
             {post.commentsCount === 1 ? 'Comment' : 'Comments'}
           </span>
+
+          <button
+            ref={shareButtonRef}
+            type="button"
+            aria-label={`Share post by ${post.user.name}`}
+            aria-haspopup="dialog"
+            onClick={() => setIsShareOpen(true)}
+            className="font-medium transition hover:text-indigo-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+          >
+            Share Post
+          </button>
+
+          <button
+            type="button"
+            aria-label={`Copy link to post by ${post.user.name}`}
+            onClick={handleCopyLink}
+            className="font-medium transition hover:text-indigo-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+          >
+            Copy Link
+          </button>
         </footer>
       </article>
+
+      <PostLikesDialog
+        postId={post._id}
+        open={isLikesOpen}
+        onOpenChange={setIsLikesOpen}
+        returnFocusRef={likesButtonRef}
+      />
+
+      <SharePostDialog
+        postId={post._id}
+        open={isShareOpen}
+        onOpenChange={setIsShareOpen}
+        onShareResult={handleShareResult}
+        returnFocusRef={shareButtonRef}
+      />
 
       {isOwner && (
         <>

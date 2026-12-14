@@ -1259,6 +1259,173 @@ Verified that:
 
 ---
 
+
+### Day 12 — View Post Likes & Share Post
+
+**Status:** Implementation completed, manually tested, and verified
+
+Implemented the ability to view users who liked a post, share posts through the API, and copy post links.
+
+#### 1. API Verification
+
+Verified the following endpoints using the authoritative Postman collection and Postman responses.
+
+**Get Post Likes:**
+
+```http
+GET /posts/{{postId}}/likes?page=1&limit=20
+```
+
+- Authentication: Bearer token.
+- Supports pagination using `page` and `limit`.
+- The response contains full user objects inside `data.likes`.
+- Pagination information is available in `meta.pagination`.
+
+**Share Post:**
+
+```http
+POST /posts/{{postId}}/share
+```
+
+Request body:
+
+```json
+{
+  "body": "Sharing this great post @mentor_user"
+}
+```
+
+Verified that:
+
+- Sharing creates a new post returned in `data.post`.
+- The new post has `isShare: true`.
+- The new post references the original post through `sharedPost`.
+- The original post's `sharesCount` increases.
+- Sharing the same post again returns HTTP `409` with the message `Post already shared`.
+
+**Important distinction:** Sharing a post creates a new post through the API. Copy Link only copies the post URL and does not create a share.
+
+#### 2. TypeScript Types
+
+Updated `src/features/posts/types/post.types.ts`.
+
+Added:
+
+- `PostLikeUser`
+- `GetPostLikesResponse`
+- `SharePostInput`
+- `SharePostResponse`
+
+Used the existing pagination type for the likes response.
+
+#### 3. API Services
+
+Updated `src/features/posts/services/postsService.ts`.
+
+Added:
+
+- `getPostLikes(postId, page, limit)` — fetches users who liked a post.
+- `sharePost(postId, input)` — creates a new shared post.
+
+Both services use the verified endpoints and dedicated response types.
+
+#### 4. Query Keys & Hooks
+
+Updated `src/features/posts/queryKeys.ts` with a dedicated likes query key.
+
+Created:
+
+- `useGetPostLikes.ts`
+- `useSharePost.ts`
+
+**useGetPostLikes:**
+
+- Uses TanStack Query's `useInfiniteQuery`.
+- Fetches likes in pages of 20.
+- Determines the next page using `currentPage` and `numberOfPages`.
+- Fetching is enabled only while the Likes Dialog is open.
+
+**useSharePost:**
+
+- Uses TanStack Query's `useMutation`.
+- Invalidates feed queries after a successful share.
+- Invalidates the original post's details query.
+
+#### 5. View Post Likes Dialog
+
+Created `PostLikesDialog.tsx` and integrated it into `PostCard.tsx`.
+
+Implemented:
+
+- Clicking the likes count opens a native HTML dialog.
+- Displays each user's photo, name, and username.
+- Supports loading and error states.
+- Provides a Retry action after an error.
+- Displays an empty state when there are no likes.
+- Supports Load More when additional pages are available.
+- Supports Escape to close and restores focus to the triggering element.
+
+The likes query does not fetch until the dialog is opened.
+
+#### 6. Share Post Dialog
+
+Created `SharePostDialog.tsx` and integrated it into `PostCard.tsx`.
+
+Implemented:
+
+- A dialog with a text area for the share body.
+- Submits the share through `useSharePost`.
+- Prevents repeated submissions while the mutation is pending.
+- Closes the dialog after the request completes.
+- Displays success and error toasts from the parent `PostCard`.
+
+HTTP `409` is handled separately with the message:
+
+`You have already shared this post`
+
+The existing `ConfirmDialog` was extended with an optional `pendingLabel` while preserving its previous Day 9 behavior.
+
+#### 7. Copy Post Link
+
+Created `src/shared/lib/copyToClipboard.ts`.
+
+Implemented:
+
+- Copies the current post URL.
+- Uses `navigator.clipboard.writeText` when available.
+- Falls back to `document.execCommand('copy')` when needed.
+- Displays `Link copied` on success.
+- Displays an error toast if copying fails.
+
+Copy Link is separate from the Share Post API functionality.
+
+#### 8. Automated Tests
+
+Added tests covering:
+
+- Likes Dialog displaying users.
+- Empty likes state.
+- Error state and Retry.
+- Loading more likes.
+- Share mutation and query invalidation.
+- Copying the correct post URL.
+- Copy failure handling.
+- Likes and Share API services.
+
+#### 9. Final Validation
+
+- `npm run lint` — Passed.
+- `npm run build` — Passed, including TypeScript compilation.
+- `npm run test:run` — Passed (13 test files, 69/69 tests).
+- Get Post Likes API — Manually verified through Postman.
+- Share Post API — Manually verified through Postman.
+- Likes Dialog — Verified through the application.
+- Share Post — Verified through the application.
+- Copy Link — Verified through the application.
+
+**Build note:** Vite reports that the generated JavaScript chunk is `602.35 kB` after minification, exceeding the default 500 kB warning threshold. The production build succeeds. Bundle optimization and code splitting remain deferred.
+
+
 ## 4. Deferred Work
 
 The following items are intentionally postponed:
@@ -1267,9 +1434,9 @@ The following items are intentionally postponed:
 - Any refresh-token implementation unless supported by the API documentation.
 - Notifications functionality.
 - Actual feature implementation for the placeholder pages.
-- Comments and bookmarks until their planned implementation phase.
+- Bookmarks and Comments until their planned implementation phases.
+- Native Web Share API integration (`navigator.share`), if needed in the future.
 
----
 
 ## 5. Current Project Status
 
@@ -1287,9 +1454,15 @@ The following items are intentionally postponed:
 | Day 9 | Edit Post, Delete Post & Confirmation Dialogs | Completed |
 | Day 10 | Post Details Page | Completed |
 | Day 11 | Like & Unlike Posts | Completed |
+| Day 12 | View Post Likes & Share Post | Completed |
 
-**Latest milestone:** Day 11 — Like & Unlike Posts completed, manually tested, and verified.
+**Latest milestone:** Day 12 — View Post Likes & Share Post completed, manually tested, and verified.
 
-**Project status:** Days 0–11 completed. The full test suite passes (60/60 tests across 10 test files). `npm run lint` passes. `npm run build` passes.
+**Project status:** Days 0–12 completed. The full test suite passes (69/69 tests across 13 test files). `npm run lint` passes. `npm run build` passes.
 
-**Latest API verification:** The Like Post endpoint (`PUT /posts/{{postId}}/like`) toggles the authenticated user's like state. The response includes the updated post, `liked` state, and `likesCount`. Both Like and Unlike behavior were manually verified in the Feed and Post Details pages.
+**Latest API verification:**
+
+- Get Post Likes (`GET /posts/{{postId}}/likes`) returns users who liked the post with pagination metadata.
+- Share Post (`POST /posts/{{postId}}/share`) creates a new post referencing the original post.
+- Sharing the same post again returns HTTP `409` with `Post already shared`.
+- Copy Link is a frontend-only action that copies the post URL.

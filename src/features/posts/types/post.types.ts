@@ -1,4 +1,3 @@
-
 export interface PostAuthor {
   _id: string
   name: string
@@ -16,6 +15,24 @@ export interface PostTopComment {
   createdAt: string
 }
 
+export interface SharedPostPreview {
+  _id: string
+  id: string
+  body?: string
+  image?: string
+  privacy: string
+  user: PostAuthor
+  sharedPost: SharedPostPreview | null
+  likes: string[]
+  createdAt: string
+  commentsCount: number
+  topComment: PostTopComment | null
+  sharesCount: number
+  likesCount: number
+  isShare: boolean
+  bookmarked?: boolean
+}
+
 export interface Post {
   _id: string
   id: string
@@ -23,7 +40,7 @@ export interface Post {
   image?: string
   privacy: string
   user: PostAuthor
-  sharedPost: unknown
+  sharedPost: SharedPostPreview | null
   likes: string[]
   createdAt: string
   commentsCount: number
@@ -112,7 +129,6 @@ export interface UpdatePostResponse {
   }
 }
 
-
 export interface LikePostResultPost {
   _id: string
   id: string
@@ -120,7 +136,7 @@ export interface LikePostResultPost {
   image?: string
   privacy: string
   user: PostAuthor
-  sharedPost: unknown
+  sharedPost: SharedPostPreview | null
   likes: string[]
   createdAt: string
   likesCount: number
@@ -134,5 +150,35 @@ export interface LikePostResponse {
     liked: boolean
     likesCount: number
     post: LikePostResultPost
+  }
+}
+
+export interface PostLikeUser extends PostAuthor {
+  id: string
+  followersCount: number
+  followingCount: number
+  bookmarksCount: number
+}
+
+export interface GetPostLikesResponse {
+  success: boolean
+  message: string
+  data: {
+    likes: PostLikeUser[]
+  }
+  meta: {
+    pagination: PostsPagination
+  }
+}
+
+export interface SharePostInput {
+  body: string
+}
+
+export interface SharePostResponse {
+  success: boolean
+  message: string
+  data: {
+    post: Post
   }
 }

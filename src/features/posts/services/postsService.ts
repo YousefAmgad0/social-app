@@ -2,10 +2,13 @@ import axiosInstance from '@/shared/lib/axios'
 import type {
   CreatePostInput,
   CreatePostResponse,
+  GetPostLikesResponse,
   GetPostResponse,
   GetPostsParams,
   GetPostsResponse,
   LikePostResponse,
+  SharePostInput,
+  SharePostResponse,
   UpdatePostInput,
   UpdatePostResponse,
 } from '@/features/posts/types/post.types'
@@ -86,11 +89,36 @@ export async function deletePost(postId: string): Promise<void> {
   await axiosInstance.delete(`/posts/${postId}`)
 }
 
-export async function likePost(
-  postId: string,
-): Promise<LikePostResponse> {
+export async function likePost(postId: string): Promise<LikePostResponse> {
   const { data } = await axiosInstance.put<LikePostResponse>(
     `/posts/${postId}/like`,
+  )
+
+  return data
+}
+
+export async function getPostLikes(
+  postId: string,
+  page = 1,
+  limit = 20,
+): Promise<GetPostLikesResponse> {
+  const { data } = await axiosInstance.get<GetPostLikesResponse>(
+    `/posts/${postId}/likes`,
+    {
+      params: { page, limit },
+    },
+  )
+
+  return data
+}
+
+export async function sharePost(
+  postId: string,
+  input: SharePostInput,
+): Promise<SharePostResponse> {
+  const { data } = await axiosInstance.post<SharePostResponse>(
+    `/posts/${postId}/share`,
+    input,
   )
 
   return data

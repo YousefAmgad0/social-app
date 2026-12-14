@@ -1,7 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import axiosInstance from '@/shared/lib/axios'
-import { createPost, getPost } from '@/features/posts/services/postsService'
+import {
+  createPost,
+  getPost,
+  getPostLikes,
+  sharePost,
+} from '@/features/posts/services/postsService'
 import type { CreatePostResponse } from '@/features/posts/types/post.types'
 
 vi.mock('@/shared/lib/axios', () => ({
@@ -120,5 +125,72 @@ describe('createPost', () => {
 
     expect(formData.get('body')).toBeNull()
     expect(formData.get('image')).toBe(image)
+  })
+})
+
+describe('getPostLikes', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('fetches post likes with pagination parameters', async () => {
+    const response = {
+      success: true,
+      message: 'success',
+      data: {
+        likes: [],
+      },
+      meta: {
+        pagination: {
+          currentPage: 2,
+          limit: 20,
+          total: 25,
+          numberOfPages: 2,
+        },
+      },
+    }
+
+    mockedGet.mockResolvedValue({ data: response } as never)
+
+    const result = await getPostLikes('post-1', 2, 20)
+
+    expect(mockedGet).toHaveBeenCalledTimes(1)
+    expect(mockedGet).toHaveBeenCalledWith('/posts/post-1/likes', {
+      params: {
+        page: 2,
+        limit: 20,
+      },
+    })
+    expect(result).toEqual(response)
+  })
+})
+describe('sharePost', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('sends a share request with the post ID and body', async () => {
+    const response = {
+      success: true,
+      message: 'Post shared successfully',
+      data: {
+        post: {
+          _id: 'shared-post-1',
+          id: 'shared-post-1',
+        },
+      },
+    }
+
+    mockedPost.mockResolvedValue({ data: response } as never)
+
+    const result = await sharePost('post-1', {
+      body: 'Sharing this great post',
+    })
+
+    expect(mockedPost).toHaveBeenCalledTimes(1)
+    expect(mockedPost).toHaveBeenCalledWith('/posts/post-1/share', {
+      body: 'Sharing this great post',
+    })
+    expect(result).toEqual(response)
   })
 })

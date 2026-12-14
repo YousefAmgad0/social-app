@@ -8,4 +8,6 @@ export const postsQueryKeys = {
 
   detail: (postId: string) =>
     [...postsQueryKeys.all, 'detail', postId] as const,
+
+  likes: (postId: string) => [...postsQueryKeys.all, 'likes', postId] as const,
 }
