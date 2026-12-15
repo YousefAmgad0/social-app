@@ -293,7 +293,7 @@ function PostCard({ post, currentUserId, onPostDeleted }: PostCardProps) {
           <button
             type="button"
             onClick={handleBookmark}
-            disabled={!currentUserId || bookmarkPostMutation.isPending}
+            disabled={bookmarkPostMutation.isPending}
             aria-pressed={post.bookmarked}
             className={`font-medium transition hover:text-indigo-600 disabled:cursor-not-allowed disabled:opacity-60 ${
               post.bookmarked

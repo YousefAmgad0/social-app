@@ -1430,7 +1430,7 @@ Added tests covering:
 
 ### Day 13 — Bookmarks & Saved Posts
 
-**Status:** Implementation completed, manually tested, and verified
+**Status:** Implementation completed, audited, and verified
 
 Implemented the ability to bookmark and unbookmark posts, and view saved posts on a dedicated Saved Posts page.
 
@@ -1503,9 +1503,13 @@ Created:
 **useBookmarkPost:**
 
 - Uses TanStack Query's `useMutation`.
-- Invalidates feed queries after a successful bookmark toggle.
-- Invalidates the corresponding post details query.
-- Invalidates the bookmarks query to keep saved posts synchronized.
+- Uses an invalidation-only approach; no Optimistic Update is implemented.
+- After a successful mutation, invalidates:
+  - Feed queries.
+  - The corresponding post details query.
+  - The bookmarks query.
+- Returns `Promise.all` from `onSuccess` to wait for all three invalidation operations to finish.
+- Keeps the mutation pending while the returned Promise is unresolved.
 
 **useGetBookmarks:**
 
@@ -1522,7 +1526,7 @@ Implemented:
 
 - Save / Saved button based on the post's `bookmarked` state.
 - Uses `aria-pressed` to communicate the current state.
-- Disables the button when no current user ID is available or while the mutation is pending.
+- Disables the button only while the bookmark mutation is pending.
 - Displays an error toast if the request fails.
 
 #### 6. Saved Posts Page
@@ -1552,6 +1556,14 @@ Added tests covering:
 - Calls the bookmark service.
 - Invalidates feed, post details, and bookmarks queries.
 
+**PostCard Bookmark Button:**
+
+- Displays Save when the post is not bookmarked.
+- Displays Saved when the post is bookmarked.
+- Verifies the `aria-pressed` state.
+- Verifies that the button is disabled while the mutation is pending.
+- Verifies error toast handling when the mutation fails.
+
 **Saved Posts Page:**
 
 - Loading state.
@@ -1564,17 +1576,19 @@ Added tests covering:
 - Refresh action.
 - Disabled refresh state.
 
+No Optimistic Update or rollback tests are included because the bookmark mutation intentionally uses invalidation only.
+
 #### 8. Final Validation
 
+- `npm run test:run` — Passed (15 test files, 82/82 tests).
 - `npm run lint` — Passed.
 - `npm run build` — Passed, including TypeScript compilation.
-- `npm run test:run` — Passed (15 test files, 78/78 tests).
 - Bookmark / Unbookmark API — Manually verified through Postman.
 - Get Bookmarks API — Manually verified through Postman.
-- Bookmark button — Verified through the application.
+- Bookmark button — Verified through automated tests.
 - Saved Posts page — Verified through the application.
 
-**Build note:** Vite reports that the generated JavaScript chunk is `606.14 kB` after minification, exceeding the default 500 kB warning threshold. The production build succeeds. Bundle optimization and code splitting remain deferred.
+**Build note:** Vite reports that the generated JavaScript chunk is `606.15 kB` after minification, exceeding the default 500 kB warning threshold. The production build succeeds. Bundle optimization and code splitting remain deferred.
 
 ---
 
@@ -1588,6 +1602,16 @@ The following items are intentionally postponed:
 - Actual feature implementation for the placeholder pages.
 - Comments functionality.
 - Native Web Share API integration (`navigator.share`), if needed in the future.
+
+**Day 14 (Buffer) — Optimistic Like / Unlike:**
+
+- Implement a true Optimistic Update for Like / Unlike.
+- Update the relevant query caches before the API request completes.
+- Keep a snapshot of the previous cache state.
+- Roll back the cache if the mutation fails.
+- Add dedicated automated tests covering optimistic behavior, successful mutations, and rollback on failure.
+
+**Important:** The current Like implementation is not an Optimistic Update. It updates the Post Details cache after a successful API response and invalidates feed queries. This remains a specific improvement planned for Day 14.
 
 ## 5. Current Project Status
 
@@ -1607,10 +1631,13 @@ The following items are intentionally postponed:
 | Day 11 | Like & Unlike Posts                                           | Completed |
 | Day 12 | View Post Likes & Share Post                                  | Completed |
 | Day 13 | Bookmarks & Saved Posts                                       | Completed |
+| Day 14 | Buffer — Optimistic Like / Unlike & Rollback                  | Planned   |
 
-**Latest milestone:** Day 13 — Bookmarks & Saved Posts completed, manually tested, and verified.
+**Latest milestone:** Day 13 — Bookmarks & Saved Posts completed, audited, and verified.
 
-**Project status:** Days 0–13 completed. The full test suite passes (78/78 tests across 15 test files). `npm run lint` passes. `npm run build` passes.
+**Project status:** Days 0–13 completed. Day 14 is planned as a buffer milestone for implementing Optimistic Like / Unlike with rollback and automated tests.
+
+**Latest validation:** The full test suite passes (82/82 tests across 15 test files). `npm run lint` passes. `npm run build` passes.
 
 **Latest API verification:**
 

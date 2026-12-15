@@ -63,6 +63,9 @@ const mockedUseLikePost = vi.mocked(useLikePost)
 const mockedUseBookmarkPost = vi.mocked(useBookmarkPost)
 const mockedCopyToClipboard = vi.mocked(copyToClipboard)
 
+const bookmarkMutate =
+  vi.fn<(postId: string, options?: { onError?: () => void }) => void>()
+
 const testPost = {
   _id: 'post-1',
   id: 'post-1',
@@ -88,6 +91,7 @@ const testPost = {
 describe('PostCard', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    bookmarkMutate.mockReset()
 
     mockedUseDeletePost.mockReturnValue({
       mutate: vi.fn(),
@@ -100,7 +104,7 @@ describe('PostCard', () => {
     } as unknown as ReturnType<typeof useLikePost>)
 
     mockedUseBookmarkPost.mockReturnValue({
-      mutate: vi.fn(),
+      mutate: bookmarkMutate,
       isPending: false,
     } as unknown as ReturnType<typeof useBookmarkPost>)
   })
@@ -147,5 +151,72 @@ describe('PostCard', () => {
     await waitFor(() => {
       expect(mocks.toastError).toHaveBeenCalledWith('Failed to copy link')
     })
+  })
+
+  it('shows Save with aria-pressed false when the post is not bookmarked', () => {
+    render(
+      <MemoryRouter>
+        <PostCard post={testPost} />
+      </MemoryRouter>,
+    )
+
+    const button = screen.getByRole('button', { name: 'Save' })
+
+    expect(button.getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('shows Saved with aria-pressed true when the post is bookmarked', () => {
+    render(
+      <MemoryRouter>
+        <PostCard post={{ ...testPost, bookmarked: true }} />
+      </MemoryRouter>,
+    )
+
+    const button = screen.getByRole('button', { name: 'Saved' })
+
+    expect(button.getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('disables the bookmark button while the mutation is pending', () => {
+    mockedUseBookmarkPost.mockReturnValue({
+      mutate: bookmarkMutate,
+      isPending: true,
+    } as unknown as ReturnType<typeof useBookmarkPost>)
+
+    render(
+      <MemoryRouter>
+        <PostCard post={testPost} />
+      </MemoryRouter>,
+    )
+
+    const button = screen.getByRole('button', { name: 'Updating...' })
+
+    expect(button.hasAttribute('disabled')).toBe(true)
+    expect(button.getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('shows an error toast when bookmarking fails', () => {
+    bookmarkMutate.mockImplementation((_postId, options) => {
+      options?.onError?.()
+    })
+
+    render(
+      <MemoryRouter>
+        <PostCard post={testPost} />
+      </MemoryRouter>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(bookmarkMutate).toHaveBeenCalledWith(
+      'post-1',
+      expect.objectContaining({
+        onError: expect.any(Function),
+      }),
+    )
+
+    expect(mocks.toastError).toHaveBeenCalledWith(
+      'Failed to update bookmark. Please try again.',
+    )
   })
 })
