@@ -1,3 +1,4 @@
+
 import type { GetPostsParams } from '@/features/posts/types/post.types'
 
 export const postsQueryKeys = {
@@ -9,5 +10,8 @@ export const postsQueryKeys = {
   detail: (postId: string) =>
     [...postsQueryKeys.all, 'detail', postId] as const,
 
-  likes: (postId: string) => [...postsQueryKeys.all, 'likes', postId] as const,
+  likes: (postId: string) =>
+    [...postsQueryKeys.all, 'likes', postId] as const,
+
+  bookmarks: () => [...postsQueryKeys.all, 'bookmarks'] as const,
 }

@@ -182,3 +182,23 @@ export interface SharePostResponse {
     post: Post
   }
 }
+
+export interface BookmarkPostResponse {
+  success: boolean
+  message: string
+  data: {
+    bookmarked: boolean
+    bookmarksCount: number
+  }
+}
+
+export interface GetBookmarksResponse {
+  success: boolean
+  message: string
+  data: {
+    bookmarks: Post[]
+  }
+  meta: {
+    pagination: PostsPagination
+  }
+}

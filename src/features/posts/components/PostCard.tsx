@@ -13,6 +13,7 @@ import { useDeletePost } from '@/features/posts/hooks/useDeletePost'
 import { useLikePost } from '@/features/posts/hooks/useLikePost'
 import { copyToClipboard } from '@/shared/lib/copyToClipboard'
 import type { Post } from '@/features/posts/types/post.types'
+import { useBookmarkPost } from '../hooks/useBookmarkPost'
 
 interface PostCardProps {
   post: Post
@@ -54,6 +55,7 @@ function PostCard({ post, currentUserId, onPostDeleted }: PostCardProps) {
 
   const deletePostMutation = useDeletePost()
   const likePostMutation = useLikePost()
+  const bookmarkPostMutation = useBookmarkPost()
 
   const isOwner = Boolean(currentUserId && post.user._id === currentUserId)
 
@@ -63,6 +65,14 @@ function PostCard({ post, currentUserId, onPostDeleted }: PostCardProps) {
     likePostMutation.mutate(post._id, {
       onError: () => {
         toast.error('Failed to update like. Please try again.')
+      },
+    })
+  }
+
+  function handleBookmark() {
+    bookmarkPostMutation.mutate(post._id, {
+      onError: () => {
+        toast.error('Failed to update bookmark. Please try again.')
       },
     })
   }
@@ -278,6 +288,24 @@ function PostCard({ post, currentUserId, onPostDeleted }: PostCardProps) {
             className="font-medium transition hover:text-indigo-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
           >
             Copy Link
+          </button>
+
+          <button
+            type="button"
+            onClick={handleBookmark}
+            disabled={!currentUserId || bookmarkPostMutation.isPending}
+            aria-pressed={post.bookmarked}
+            className={`font-medium transition hover:text-indigo-600 disabled:cursor-not-allowed disabled:opacity-60 ${
+              post.bookmarked
+                ? 'text-indigo-600 dark:text-indigo-400'
+                : 'text-slate-500 dark:text-slate-400'
+            }`}
+          >
+            {bookmarkPostMutation.isPending
+              ? 'Updating...'
+              : post.bookmarked
+                ? 'Saved'
+                : 'Save'}
           </button>
         </footer>
       </article>

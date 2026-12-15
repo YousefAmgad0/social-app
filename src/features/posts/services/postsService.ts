@@ -1,7 +1,10 @@
+
 import axiosInstance from '@/shared/lib/axios'
 import type {
+  BookmarkPostResponse,
   CreatePostInput,
   CreatePostResponse,
+  GetBookmarksResponse,
   GetPostLikesResponse,
   GetPostResponse,
   GetPostsParams,
@@ -119,6 +122,30 @@ export async function sharePost(
   const { data } = await axiosInstance.post<SharePostResponse>(
     `/posts/${postId}/share`,
     input,
+  )
+
+  return data
+}
+
+export async function bookmarkPost(
+  postId: string,
+): Promise<BookmarkPostResponse> {
+  const { data } = await axiosInstance.put<BookmarkPostResponse>(
+    `/posts/${postId}/bookmark`,
+  )
+
+  return data
+}
+
+export async function getBookmarks(
+  page = 1,
+  limit = 20,
+): Promise<GetBookmarksResponse> {
+  const { data } = await axiosInstance.get<GetBookmarksResponse>(
+    '/users/bookmarks',
+    {
+      params: { page, limit },
+    },
   )
 
   return data

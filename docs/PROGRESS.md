@@ -739,6 +739,7 @@ The HomePage tests cover:
 **Build note:** Vite reports that the generated JavaScript chunk exceeds the default 500 kB warning threshold. The production build succeeds. Bundle optimization and code splitting remain deferred.
 
 ---
+
 ### Day 8 — Create Post, Image Upload & Preview
 
 **Status:** Implementation completed, audited, and verified
@@ -921,6 +922,7 @@ Final validation:
 **Build note:** Vite reports that the generated JavaScript chunk is `578.52 kB` after minification, exceeding the default 500 kB warning threshold. The production build succeeds. Bundle optimization and code splitting remain deferred.
 
 ---
+
 ---
 
 ### Day 9 — Edit Post, Delete Post & Confirmation Dialogs
@@ -1259,7 +1261,6 @@ Verified that:
 
 ---
 
-
 ### Day 12 — View Post Likes & Share Post
 
 **Status:** Implementation completed, manually tested, and verified
@@ -1425,6 +1426,157 @@ Added tests covering:
 
 **Build note:** Vite reports that the generated JavaScript chunk is `602.35 kB` after minification, exceeding the default 500 kB warning threshold. The production build succeeds. Bundle optimization and code splitting remain deferred.
 
+---
+
+### Day 13 — Bookmarks & Saved Posts
+
+**Status:** Implementation completed, manually tested, and verified
+
+Implemented the ability to bookmark and unbookmark posts, and view saved posts on a dedicated Saved Posts page.
+
+#### 1. API Verification
+
+Verified the following endpoints using the authoritative Postman collection and manual Postman responses.
+
+**Bookmark / Unbookmark Post:**
+
+```http
+PUT /posts/{{postId}}/bookmark
+```
+
+- Authentication: Bearer token.
+- No request body is required.
+- The same endpoint toggles the bookmark state.
+- The response contains `data.bookmarked` and `data.bookmarksCount`.
+
+Verified responses:
+
+- First request: `bookmarked: true`.
+- Second request: `bookmarked: false`.
+
+**Get Bookmarks:**
+
+```http
+GET /users/bookmarks?page=1&limit=10
+```
+
+- Authentication: Bearer token.
+- Supports pagination using `page` and `limit`.
+- The response contains saved posts inside `data.bookmarks`.
+- Pagination information is available in `meta.pagination`.
+- The default limit observed when no parameters are supplied is 20.
+
+Also verified that the regular posts feed returns the `bookmarked` property for posts.
+
+#### 2. TypeScript Types
+
+Updated `src/features/posts/types/post.types.ts`.
+
+Implemented:
+
+- Added `bookmarked: boolean` to the `Post` type.
+- Added `BookmarkPostResponse`.
+- Added `GetBookmarksResponse`.
+
+Reused the existing `Post` and pagination types.
+
+#### 3. API Services
+
+Updated `src/features/posts/services/postsService.ts`.
+
+Added:
+
+- `bookmarkPost(postId)` — toggles the bookmark state.
+- `getBookmarks(page, limit)` — fetches the current user's bookmarked posts.
+
+Both services use the verified endpoints and dedicated response types.
+
+#### 4. Query Keys & Hooks
+
+Updated `src/features/posts/queryKeys.ts` with a dedicated bookmarks query key.
+
+Created:
+
+- `useBookmarkPost.ts`
+- `useGetBookmarks.ts`
+
+**useBookmarkPost:**
+
+- Uses TanStack Query's `useMutation`.
+- Invalidates feed queries after a successful bookmark toggle.
+- Invalidates the corresponding post details query.
+- Invalidates the bookmarks query to keep saved posts synchronized.
+
+**useGetBookmarks:**
+
+- Uses `useInfiniteQuery`.
+- Fetches saved posts in pages of 20.
+- Determines the next page using `currentPage` and `numberOfPages`.
+- Supports enabling or disabling the query.
+
+#### 5. Bookmark Integration
+
+Integrated bookmarking into `PostCard.tsx`.
+
+Implemented:
+
+- Save / Saved button based on the post's `bookmarked` state.
+- Uses `aria-pressed` to communicate the current state.
+- Disables the button when no current user ID is available or while the mutation is pending.
+- Displays an error toast if the request fails.
+
+#### 6. Saved Posts Page
+
+Created `SavedPostsPage.tsx`.
+
+Implemented:
+
+- Fetches the current user's saved posts.
+- Uses the existing authenticated session query cache to obtain the current user.
+- Displays loading skeletons.
+- Displays an error state with Retry.
+- Displays an empty state when there are no saved posts.
+- Renders saved posts using the existing `PostList` and `PostCard` components.
+- Supports Load More pagination.
+- Includes a Refresh action.
+- Handles refresh loading and disabled states.
+
+The existing protected `/saved` route is used for this page.
+
+#### 7. Automated Tests
+
+Added tests covering:
+
+**Bookmark Mutation:**
+
+- Calls the bookmark service.
+- Invalidates feed, post details, and bookmarks queries.
+
+**Saved Posts Page:**
+
+- Loading state.
+- Error state and Retry.
+- Empty state.
+- Rendering saved posts.
+- Passing the current user ID to the post list.
+- Load More pagination.
+- Pagination loading state.
+- Refresh action.
+- Disabled refresh state.
+
+#### 8. Final Validation
+
+- `npm run lint` — Passed.
+- `npm run build` — Passed, including TypeScript compilation.
+- `npm run test:run` — Passed (15 test files, 78/78 tests).
+- Bookmark / Unbookmark API — Manually verified through Postman.
+- Get Bookmarks API — Manually verified through Postman.
+- Bookmark button — Verified through the application.
+- Saved Posts page — Verified through the application.
+
+**Build note:** Vite reports that the generated JavaScript chunk is `606.14 kB` after minification, exceeding the default 500 kB warning threshold. The production build succeeds. Bundle optimization and code splitting remain deferred.
+
+---
 
 ## 4. Deferred Work
 
@@ -1434,35 +1586,38 @@ The following items are intentionally postponed:
 - Any refresh-token implementation unless supported by the API documentation.
 - Notifications functionality.
 - Actual feature implementation for the placeholder pages.
-- Bookmarks and Comments until their planned implementation phases.
+- Comments functionality.
 - Native Web Share API integration (`navigator.share`), if needed in the future.
-
 
 ## 5. Current Project Status
 
-| Day | Description | Status |
-|---|---|---|
-| Day 0 | Project Audit & Planning | Completed |
-| Day 1 | Project Foundation & Authentication Setup | Completed |
-| Day 2 | Session Restoration, Protected Routes & Axios Interceptors | Completed |
-| Day 3 | App Layout, Navigation & Theme Management | Completed |
-| Day 4 | Change Password, Profile Photo Upload, Settings & Auth Review | Completed |
-| Day 5 | Home Feed & Posts Listing | Completed |
-| Day 6 | Pagination, Feed Tabs, Refresh & Image Filter | Completed |
-| Day 7 | Frontend Search, Sorting & URL State | Completed |
-| Day 8 | Create Post, Image Upload & Preview | Completed |
-| Day 9 | Edit Post, Delete Post & Confirmation Dialogs | Completed |
-| Day 10 | Post Details Page | Completed |
-| Day 11 | Like & Unlike Posts | Completed |
-| Day 12 | View Post Likes & Share Post | Completed |
+| Day    | Description                                                   | Status    |
+| ------ | ------------------------------------------------------------- | --------- |
+| Day 0  | Project Audit & Planning                                      | Completed |
+| Day 1  | Project Foundation & Authentication Setup                     | Completed |
+| Day 2  | Session Restoration, Protected Routes & Axios Interceptors    | Completed |
+| Day 3  | App Layout, Navigation & Theme Management                     | Completed |
+| Day 4  | Change Password, Profile Photo Upload, Settings & Auth Review | Completed |
+| Day 5  | Home Feed & Posts Listing                                     | Completed |
+| Day 6  | Pagination, Feed Tabs, Refresh & Image Filter                 | Completed |
+| Day 7  | Frontend Search, Sorting & URL State                          | Completed |
+| Day 8  | Create Post, Image Upload & Preview                           | Completed |
+| Day 9  | Edit Post, Delete Post & Confirmation Dialogs                 | Completed |
+| Day 10 | Post Details Page                                             | Completed |
+| Day 11 | Like & Unlike Posts                                           | Completed |
+| Day 12 | View Post Likes & Share Post                                  | Completed |
+| Day 13 | Bookmarks & Saved Posts                                       | Completed |
 
-**Latest milestone:** Day 12 — View Post Likes & Share Post completed, manually tested, and verified.
+**Latest milestone:** Day 13 — Bookmarks & Saved Posts completed, manually tested, and verified.
 
-**Project status:** Days 0–12 completed. The full test suite passes (69/69 tests across 13 test files). `npm run lint` passes. `npm run build` passes.
+**Project status:** Days 0–13 completed. The full test suite passes (78/78 tests across 15 test files). `npm run lint` passes. `npm run build` passes.
 
 **Latest API verification:**
 
 - Get Post Likes (`GET /posts/{{postId}}/likes`) returns users who liked the post with pagination metadata.
 - Share Post (`POST /posts/{{postId}}/share`) creates a new post referencing the original post.
 - Sharing the same post again returns HTTP `409` with `Post already shared`.
+- Bookmark / Unbookmark (`PUT /posts/{{postId}}/bookmark`) toggles the bookmark state.
+- Get Bookmarks (`GET /users/bookmarks`) returns saved posts with pagination metadata.
+- The regular posts feed includes the `bookmarked` property.
 - Copy Link is a frontend-only action that copies the post URL.

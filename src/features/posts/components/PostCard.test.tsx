@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import PostCard from '@/features/posts/components/PostCard'
 import { useDeletePost } from '@/features/posts/hooks/useDeletePost'
 import { useLikePost } from '@/features/posts/hooks/useLikePost'
+import { useBookmarkPost } from '@/features/posts/hooks/useBookmarkPost'
 import { copyToClipboard } from '@/shared/lib/copyToClipboard'
 import type { Post } from '@/features/posts/types/post.types'
 
@@ -33,6 +34,10 @@ vi.mock('@/features/posts/hooks/useLikePost', () => ({
   useLikePost: vi.fn(),
 }))
 
+vi.mock('@/features/posts/hooks/useBookmarkPost', () => ({
+  useBookmarkPost: vi.fn(),
+}))
+
 vi.mock('@/features/posts/components/ConfirmDialog', () => ({
   default: () => null,
 }))
@@ -55,6 +60,7 @@ vi.mock('@/features/posts/components/SharePostDialog', () => ({
 
 const mockedUseDeletePost = vi.mocked(useDeletePost)
 const mockedUseLikePost = vi.mocked(useLikePost)
+const mockedUseBookmarkPost = vi.mocked(useBookmarkPost)
 const mockedCopyToClipboard = vi.mocked(copyToClipboard)
 
 const testPost = {
@@ -92,6 +98,11 @@ describe('PostCard', () => {
       mutate: vi.fn(),
       isPending: false,
     } as unknown as ReturnType<typeof useLikePost>)
+
+    mockedUseBookmarkPost.mockReturnValue({
+      mutate: vi.fn(),
+      isPending: false,
+    } as unknown as ReturnType<typeof useBookmarkPost>)
   })
 
   it('copies the correct post link', async () => {
@@ -117,6 +128,7 @@ describe('PostCard', () => {
 
     expect(mocks.toastSuccess).toHaveBeenCalledWith('Link copied')
   })
+
   it('shows an error when copying the post link fails', async () => {
     mockedCopyToClipboard.mockResolvedValue(false)
 
