@@ -1,16 +1,17 @@
+import { useState } from 'react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import PostCard from '@/features/posts/components/PostCard'
 import { useDeletePost } from '@/features/posts/hooks/useDeletePost'
-import { useLikePost } from '@/features/posts/hooks/useLikePost'
 import { useBookmarkPost } from '@/features/posts/hooks/useBookmarkPost'
 import { copyToClipboard } from '@/shared/lib/copyToClipboard'
 import type { Post } from '@/features/posts/types/post.types'
 
 const mocks = vi.hoisted(() => ({
   copyToClipboard: vi.fn(),
+  likeMutation: vi.fn<(postId: string) => Promise<void>>(),
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
 }))
@@ -31,7 +32,27 @@ vi.mock('@/features/posts/hooks/useDeletePost', () => ({
 }))
 
 vi.mock('@/features/posts/hooks/useLikePost', () => ({
-  useLikePost: vi.fn(),
+  useLikePost: () => {
+    const [isPending, setIsPending] = useState(false)
+
+    function mutate(postId: string, options?: { onError?: () => void }) {
+      setIsPending(true)
+
+      void mocks
+        .likeMutation(postId)
+        .catch(() => {
+          options?.onError?.()
+        })
+        .finally(() => {
+          setIsPending(false)
+        })
+    }
+
+    return {
+      mutate,
+      isPending,
+    }
+  },
 }))
 
 vi.mock('@/features/posts/hooks/useBookmarkPost', () => ({
@@ -59,7 +80,6 @@ vi.mock('@/features/posts/components/SharePostDialog', () => ({
 }))
 
 const mockedUseDeletePost = vi.mocked(useDeletePost)
-const mockedUseLikePost = vi.mocked(useLikePost)
 const mockedUseBookmarkPost = vi.mocked(useBookmarkPost)
 const mockedCopyToClipboard = vi.mocked(copyToClipboard)
 
@@ -92,16 +112,12 @@ describe('PostCard', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     bookmarkMutate.mockReset()
+    mocks.likeMutation.mockResolvedValue(undefined)
 
     mockedUseDeletePost.mockReturnValue({
       mutate: vi.fn(),
       isPending: false,
     } as unknown as ReturnType<typeof useDeletePost>)
-
-    mockedUseLikePost.mockReturnValue({
-      mutate: vi.fn(),
-      isPending: false,
-    } as unknown as ReturnType<typeof useLikePost>)
 
     mockedUseBookmarkPost.mockReturnValue({
       mutate: bookmarkMutate,
@@ -218,5 +234,84 @@ describe('PostCard', () => {
     expect(mocks.toastError).toHaveBeenCalledWith(
       'Failed to update bookmark. Please try again.',
     )
+  })
+
+  it('shows Like with aria-pressed false when the post is not liked', () => {
+    render(
+      <MemoryRouter>
+        <PostCard post={testPost} currentUserId="user-2" />
+      </MemoryRouter>,
+    )
+
+    const button = screen.getByRole('button', { name: 'Like' })
+
+    expect(button.getAttribute('aria-pressed')).toBe('false')
+    expect(button.hasAttribute('disabled')).toBe(false)
+  })
+
+  it('shows Unlike with aria-pressed true when the post is liked', () => {
+    render(
+      <MemoryRouter>
+        <PostCard
+          post={{ ...testPost, likes: ['user-2'] }}
+          currentUserId="user-2"
+        />
+      </MemoryRouter>,
+    )
+
+    const button = screen.getByRole('button', { name: 'Unlike' })
+
+    expect(button.getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('disables the Like button while the mutation promise is pending', async () => {
+    let resolveMutation!: () => void
+
+    const pendingPromise = new Promise<void>((resolve) => {
+      resolveMutation = resolve
+    })
+
+    mocks.likeMutation.mockReturnValue(pendingPromise)
+
+    render(
+      <MemoryRouter>
+        <PostCard post={testPost} currentUserId="user-2" />
+      </MemoryRouter>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Like' }))
+
+    const button = screen.getByRole('button', { name: 'Updating...' })
+
+    expect(button.hasAttribute('disabled')).toBe(true)
+    expect(mocks.likeMutation).toHaveBeenCalledWith('post-1')
+
+    resolveMutation()
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('button', { name: 'Like' }).hasAttribute('disabled'),
+      ).toBe(false)
+    })
+  })
+
+  it('shows an error toast and re-enables the Like button when liking fails', async () => {
+    mocks.likeMutation.mockRejectedValueOnce(new Error('Request failed'))
+
+    render(
+      <MemoryRouter>
+        <PostCard post={testPost} currentUserId="user-2" />
+      </MemoryRouter>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Like' }))
+
+    await waitFor(() => {
+      expect(mocks.toastError).toHaveBeenCalledWith(expect.any(String))
+    })
+
+    const button = screen.getByRole('button', { name: 'Like' })
+
+    expect(button.hasAttribute('disabled')).toBe(false)
   })
 })

@@ -1,3 +1,4 @@
+
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { likePost } from '@/features/posts/services/postsService'
@@ -25,12 +26,14 @@ export function useLikePost() {
         },
       )
 
-      queryClient.invalidateQueries({
-        queryKey: [...postsQueryKeys.all, 'feed'],
-      })
-      queryClient.invalidateQueries({
-        queryKey: postsQueryKeys.likes(postId),
-      })
+      return Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: [...postsQueryKeys.all, 'feed'],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: postsQueryKeys.likes(postId),
+        }),
+      ])
     },
   })
 }
