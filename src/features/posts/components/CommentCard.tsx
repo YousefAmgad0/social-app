@@ -5,6 +5,7 @@ import ConfirmDialog from '@/features/posts/components/ConfirmDialog'
 import EditCommentDialog from '@/features/posts/components/EditCommentDialog'
 import PostActionsMenu from '@/features/posts/components/PostActionsMenu'
 import { useDeleteComment } from '@/features/posts/hooks/useDeleteComment'
+import { useLikeComment } from '@/features/posts/hooks/useLikeComment'
 import type { PostComment } from '@/features/posts/types/post.types'
 
 interface CommentCardProps {
@@ -42,9 +43,32 @@ function CommentCard({ comment, postId, currentUserId }: CommentCardProps) {
   const menuButtonRef = useRef<HTMLButtonElement>(null)
 
   const deleteCommentMutation = useDeleteComment()
+  const likeCommentMutation = useLikeComment()
 
   const author = comment.commentCreator
   const isOwner = Boolean(currentUserId && author._id === currentUserId)
+  const isLiked = Boolean(
+    currentUserId && comment.likes.includes(currentUserId),
+  )
+  const likesCount = comment.likes.length
+
+  function handleLike() {
+    if (!currentUserId) {
+      return
+    }
+
+    likeCommentMutation.mutate(
+      {
+        postId,
+        commentId: comment._id,
+      },
+      {
+        onError: () => {
+          toast.error('Failed to update comment like. Please try again.')
+        },
+      },
+    )
+  }
 
   function handleDelete() {
     deleteCommentMutation.mutate(
@@ -122,6 +146,33 @@ function CommentCard({ comment, postId, currentUserId }: CommentCardProps) {
             className="mt-3 max-h-[350px] w-full rounded-lg object-cover"
           />
         )}
+
+        <footer className="mt-3 flex items-center gap-4 border-t border-slate-100 pt-3 text-sm dark:border-slate-700">
+          <button
+            type="button"
+            onClick={handleLike}
+            disabled={!currentUserId || likeCommentMutation.isPending}
+            aria-pressed={isLiked}
+            className={`font-medium transition hover:text-indigo-600 disabled:cursor-not-allowed disabled:opacity-60 ${
+              isLiked
+                ? 'text-indigo-600 dark:text-indigo-400'
+                : 'text-slate-500 dark:text-slate-400'
+            }`}
+          >
+            {likeCommentMutation.isPending
+              ? 'Updating...'
+              : isLiked
+                ? 'Unlike'
+                : 'Like'}
+          </button>
+
+          <span
+            aria-label={`${likesCount} ${likesCount === 1 ? 'like' : 'likes'}`}
+            className="text-slate-500 dark:text-slate-400"
+          >
+            {likesCount} {likesCount === 1 ? 'Like' : 'Likes'}
+          </span>
+        </footer>
       </article>
 
       {isOwner && (

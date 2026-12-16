@@ -2054,6 +2054,155 @@ Final validation:
 
 ---
 
+## Day 17 — Like & Unlike Comment
+
+**Status:** Implementation completed and verified
+
+Implemented Like and Unlike functionality for comments on Post Details pages, including API integration, mutation handling, accessible button states, query invalidation, and automated tests.
+
+### 1. API Verification
+
+Verified the following endpoint using the authoritative Route Posts API collection and manual Postman responses.
+
+**Like / Unlike Comment:**
+
+```http
+PUT /posts/{{postId}}/comments/{{commentId}}/like
+```
+
+- Authentication: Bearer token.
+- No request body is documented in the collection.
+- The same endpoint toggles Like / Unlike.
+
+Manually tested the endpoint twice on the same comment.
+
+**First request — Like:**
+
+- `data.liked: true`
+- `data.likesCount: 1`
+- `data.comment.likes` contains the current user's ID.
+
+**Second request — Unlike:**
+
+- `data.liked: false`
+- `data.likesCount: 0`
+- `data.comment.likes` is an empty array.
+
+**Get Comments response observations:**
+
+- Each comment contains a `likes` array of user IDs.
+- The response does not contain `likesCount`, `liked`, or `isLiked`.
+- The UI derives the current Like state using `comment.likes.includes(currentUserId)`.
+- The displayed count is derived from `comment.likes.length`.
+
+**Additional observations:**
+
+- Successfully liked the user's own comment.
+- No confirmed endpoint for retrieving the users who liked a comment was found.
+- Actual HTTP status codes were not recorded.
+
+### 2. TypeScript Types
+
+Updated `src/features/posts/types/post.types.ts`.
+
+- Changed comment `likes` fields from `unknown[]` to `string[]`, reflecting the verified user ID values.
+- Added `LikeCommentResponse` to represent the mutation response:
+  - `liked`
+  - `likesCount`
+  - `comment`
+
+### 3. API Service
+
+Updated `src/features/posts/services/postsService.ts`.
+
+Added:
+
+- `likeComment(postId, commentId)` — toggles the comment's Like state through the verified PUT endpoint.
+
+The service uses the dedicated response type and the existing Axios instance.
+
+### 4. Like Mutation Hook
+
+Created `src/features/posts/hooks/useLikeComment.ts`.
+
+Implemented the mutation using TanStack Query's `useMutation`.
+
+After a successful request:
+
+- Invalidates only the comments query belonging to the corresponding post.
+- Returns a Promise from `onSuccess` so the mutation waits for invalidation to finish.
+
+Additional decisions:
+
+- No Optimistic Update was implemented.
+- Error feedback is handled by the UI through an error toast.
+- Feed and Post Details queries are not invalidated because the feature only requires refreshing the comments data.
+
+### 5. CommentCard Integration
+
+Updated `CommentCard.tsx`.
+
+Implemented:
+
+- Uses `useLikeComment`.
+- Determines whether the current user liked the comment using `comment.likes.includes(currentUserId)`.
+- Displays Like or Unlike based on the current state.
+- Displays the count using `comment.likes.length`.
+- Uses `aria-pressed` to communicate the toggle state accessibly.
+- Disables the action while the mutation is pending.
+- Disables the action when the current user ID is unavailable.
+- Displays `Updating...` while the mutation is pending.
+- Displays an error toast if the mutation fails.
+
+Existing Edit and Delete Comment functionality was preserved.
+
+### 6. Automated Tests
+
+Updated `CommentCard.test.tsx` and created `useLikeComment.test.tsx`.
+
+**CommentCard tests — 13 tests:**
+
+Coverage includes:
+
+- Like button when the comment is not liked.
+- Unlike button when the comment is liked.
+- Correct Like count.
+- Correct `aria-pressed` state.
+- Calling the mutation with the correct post and comment IDs.
+- Disabling the button while pending.
+- Displaying `Updating...` while pending.
+- Disabling the button when the current user ID is unavailable.
+- Displaying an error toast after failure.
+- Existing Edit and Delete Comment behavior.
+
+**useLikeComment tests — 2 tests:**
+
+- Calls the Like Comment service with the correct IDs.
+- Invalidates only the corresponding comments query after success.
+
+### 7. Scope & Final Validation
+
+- Comment Like / Unlike was implemented.
+- Comment Replies remain deferred to Day 18.
+- No endpoint for viewing comment likers was implemented.
+- No Optimistic Update was introduced.
+- Existing post interactions and Day 16 comment editing/deletion were preserved.
+- No new dependencies were added.
+
+Final validation:
+
+- `npm run test:run` — Passed (21 test files, 127/127 tests).
+- `npm run lint` — Passed.
+- `npm run build` — Passed, including TypeScript compilation.
+- Like / Unlike Comment API — Manually verified twice through Postman.
+- Liking the user's own comment — Manually verified through Postman.
+- Comment Like button states and error handling — Covered by automated tests.
+- Mutation query invalidation — Covered by automated tests.
+
+**Build note:** The generated JavaScript chunk is `621.16 kB` after minification, exceeding Vite's default 500 kB warning threshold. The production build succeeds. Bundle optimization and code splitting remain deferred.
+
+---
+
 ## 4. Deferred Work
 
 The following items are intentionally postponed:
@@ -2062,8 +2211,8 @@ The following items are intentionally postponed:
 - Any refresh-token implementation unless supported by the API documentation.
 - Notifications functionality.
 - Actual feature implementation for the placeholder pages.
-- Comment Like functionality.
 - Comment Replies functionality.
+- Viewing users who liked a comment, unless a verified API endpoint becomes available.
 - Native Web Share API integration (`navigator.share`), if needed in the future.
 
 **Optimistic Like / Unlike (Optional / Deferred):**
@@ -2084,7 +2233,7 @@ The following improvements were identified during the project review. They are r
 
 ### P1 — Important Test Coverage
 
-- Add Like edge-case tests: zero likes, rapid Like / Unlike interactions, API failure, and non-negative likes count.
+- Add remaining Like edge-case tests: rapid Like / Unlike interactions, API failure scenarios, and non-negative likes count.
 - Expand Share and Likes Dialog tests: empty states, clipboard fallback/failure, invalid links, and loading/error states.
 - Expand Bookmark tests: empty pages, pagination failures, Bookmark-to-Saved navigation, unbookmark removal, and preserving existing data during loading or errors.
 - Add dedicated tests for mutation hooks, including query invalidation behavior for comment updates and deletions.
@@ -2105,42 +2254,45 @@ The following improvements were identified during the project review. They are r
 
 ## 6. Current Project Status
 
-| Day    | Description                                                   | Status    |
-| ------ | ------------------------------------------------------------- | --------- |
-| Day 0  | Project Audit & Planning                                      | Completed |
-| Day 1  | Project Foundation & Authentication Setup                     | Completed |
-| Day 2  | Session Restoration, Protected Routes & Axios Interceptors    | Completed |
-| Day 3  | App Layout, Navigation & Theme Management                     | Completed |
-| Day 4  | Change Password, Profile Photo Upload, Settings & Auth Review | Completed |
-| Day 5  | Home Feed & Posts Listing                                     | Completed |
-| Day 6  | Pagination, Feed Tabs, Refresh & Image Filter                 | Completed |
-| Day 7  | Frontend Search, Sorting & URL State                          | Completed |
-| Day 8  | Create Post, Image Upload & Preview                           | Completed |
-| Day 9  | Edit Post, Delete Post & Confirmation Dialogs                 | Completed |
-| Day 10 | Post Details Page                                             | Completed |
-| Day 11 | Like & Unlike Posts                                           | Completed |
-| Day 12 | View Post Likes & Share Post                                  | Completed |
-| Day 13 | Bookmarks & Saved Posts                                       | Completed |
-| Day 14 | Buffer — Like & Bookmark Review                               | Completed |
-| Day 15 | View Comments, Add Comment & Pagination                       | Completed |
-| Day 16 | Edit Comment & Delete Comment                                 | Completed |
+| Day | Description | Status |
+|---|---|---|
+| Day 0 | Project Audit & Planning | Completed |
+| Day 1 | Project Foundation & Authentication Setup | Completed |
+| Day 2 | Session Restoration, Protected Routes & Axios Interceptors | Completed |
+| Day 3 | App Layout, Navigation & Theme Management | Completed |
+| Day 4 | Change Password, Profile Photo Upload, Settings & Auth Review | Completed |
+| Day 5 | Home Feed & Posts Listing | Completed |
+| Day 6 | Pagination, Feed Tabs, Refresh & Image Filter | Completed |
+| Day 7 | Frontend Search, Sorting & URL State | Completed |
+| Day 8 | Create Post, Image Upload & Preview | Completed |
+| Day 9 | Edit Post, Delete Post & Confirmation Dialogs | Completed |
+| Day 10 | Post Details Page | Completed |
+| Day 11 | Like & Unlike Posts | Completed |
+| Day 12 | View Post Likes & Share Post | Completed |
+| Day 13 | Bookmarks & Saved Posts | Completed |
+| Day 14 | Buffer — Like & Bookmark Review | Completed |
+| Day 15 | View Comments, Add Comment & Pagination | Completed |
+| Day 16 | Edit Comment & Delete Comment | Completed |
+| Day 17 | Like & Unlike Comment | Completed |
 
-**Latest milestone:** Day 16 — Edit Comment & Delete Comment completed.
+**Latest milestone:** Day 17 — Like & Unlike Comment completed.
 
-**Project status:** Days 0–16 completed. Comment Like and Replies remain deferred. Optimistic Like / Unlike remains optional and deferred.
+**Project status:** Days 0–17 completed. Comment Replies remain deferred to Day 18. Optimistic Like / Unlike remains optional and deferred.
 
 **Latest validation:**
 
-- Full test suite: 119/119 tests passed across 20 test files.
+- Full test suite: 127/127 tests passed across 21 test files.
 - `npm run lint` — Passed.
 - `npm run build` — Passed, including TypeScript compilation.
 
 **Latest API verification:**
 
-- Get Post Comments (`GET /posts/{{postId}}/comments`) returns comments with pagination metadata.
+- Get Post Comments (`GET /posts/{{postId}}/comments`) returns comments with pagination metadata and a `likes` array.
 - Create Comment (`POST /posts/{{postId}}/comments`) supports required text content and an optional image.
 - Update Comment (`PUT /posts/{{postId}}/comments/{{commentId}}`) supports content updates and optional image replacement.
 - Existing comment images remain unchanged when updating content without sending a new image.
 - Delete Comment (`DELETE /posts/{{postId}}/comments/{{commentId}}`) removes the comment successfully.
-- Comment ownership is identified through `commentCreator._id`.
-- Text-only and text-with-image comment creation, comment updates, and comment deletion were manually verified through Postman.
+- Like / Unlike Comment (`PUT /posts/{{postId}}/comments/{{commentId}}/like`) toggles the Like state using the same endpoint.
+- Comment Like state is derived from the current user's ID in the comment's `likes` array.
+- Liking the user's own comment was successfully verified.
+- Comment creation, editing, deletion, and Like / Unlike were manually verified through Postman.

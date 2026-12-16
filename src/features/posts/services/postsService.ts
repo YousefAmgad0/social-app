@@ -1,3 +1,4 @@
+
 import axiosInstance from '@/shared/lib/axios'
 import type {
   BookmarkPostResponse,
@@ -11,6 +12,7 @@ import type {
   GetPostResponse,
   GetPostsParams,
   GetPostsResponse,
+  LikeCommentResponse,
   LikePostResponse,
   SharePostInput,
   SharePostResponse,
@@ -218,4 +220,15 @@ export async function deleteComment(
   commentId: string,
 ): Promise<void> {
   await axiosInstance.delete(`/posts/${postId}/comments/${commentId}`)
+}
+
+export async function likeComment(
+  postId: string,
+  commentId: string,
+): Promise<LikeCommentResponse> {
+  const { data } = await axiosInstance.put<LikeCommentResponse>(
+    `/posts/${postId}/comments/${commentId}/like`,
+  )
+
+  return data
 }

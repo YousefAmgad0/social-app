@@ -212,7 +212,7 @@ export interface PostComment {
   commentCreator: PostAuthor
   post: string
   parentComment: string | null
-  likes: unknown[]
+  likes: string[]
   createdAt: string
   repliesCount: number
 }
@@ -225,7 +225,7 @@ export interface CreatedComment {
   commentCreator: PostAuthor
   post: string
   parentComment: null
-  likes: unknown[]
+  likes: string[]
   createdAt: string
   likesCount: number
   isReply: boolean
@@ -268,7 +268,7 @@ export interface UpdatedComment {
   commentCreator: PostAuthor
   post: string
   parentComment: string | null
-  likes: unknown[]
+  likes: string[]
   createdAt: string
   likesCount: number
   isReply: boolean
@@ -278,6 +278,16 @@ export interface UpdateCommentResponse {
   success: boolean
   message: string
   data: {
+    comment: UpdatedComment
+  }
+}
+
+export interface LikeCommentResponse {
+  success: boolean
+  message: string
+  data: {
+    liked: boolean
+    likesCount: number
     comment: UpdatedComment
   }
 }
