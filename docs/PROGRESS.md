@@ -1428,7 +1428,6 @@ Added tests covering:
 
 ---
 
-
 ## Day 13 — Bookmarks & Saved Posts
 
 **Status:** Implementation completed, audited, and verified
@@ -1635,6 +1634,182 @@ Updated `PostCard.test.tsx` with four Like button tests:
 
 ---
 
+## Day 15 — View Comments, Add Comment & Pagination
+
+**Status:** Implementation completed and verified
+
+Implemented viewing comments on Post Details pages, adding new comments with optional images, and loading comments through infinite pagination.
+
+### 1. API Verification
+
+Verified the following endpoints using the authoritative Route Posts API collection and manual Postman responses.
+
+**Get Post Comments:**
+
+```http
+GET /posts/{{postId}}/comments?page=1&limit=10
+```
+
+- Authentication: Bearer token.
+- Returns comments inside `data.comments`.
+- Pagination metadata is available in `meta.pagination`.
+- Verified the response structure and an empty second page.
+
+**Create Comment:**
+
+```http
+POST /posts/{{postId}}/comments
+```
+
+- Authentication: Bearer token.
+- Uses `multipart/form-data`.
+- `content` is required.
+- `image` is optional.
+- Verified successful text-only and text-with-image submissions.
+- Confirmed that an empty `content` value is rejected by the API.
+
+The API response includes the created comment under `data.comment`.
+
+### 2. TypeScript Types
+
+Updated `src/features/posts/types/post.types.ts`.
+
+Added:
+
+- `PostComment`
+- `CreatedComment`
+- `GetPostCommentsResponse`
+- `CreateCommentInput`
+- `CreateCommentResponse`
+
+The comment image URL is optional. The `likes` array remains typed as `unknown[]` because its contents were not verified for this feature.
+
+### 3. API Services & Query Keys
+
+Updated:
+
+- `src/features/posts/services/postsService.ts`
+- `src/features/posts/queryKeys.ts`
+
+Added:
+
+- `getPostComments(postId, page, limit)`
+- `createComment(postId, input)`
+- `postsQueryKeys.comments(postId)`
+
+The Create Comment service uses `FormData` with the verified `content` and optional `image` fields.
+
+### 4. Comments Pagination
+
+Created `useGetPostComments.ts`.
+
+- Uses TanStack Query's `useInfiniteQuery`.
+- Fetches comments in pages of 10.
+- Uses `currentPage` and `numberOfPages` to determine whether another page is available.
+- Uses a dedicated query key for each post's comments.
+- Does not store server comments in Redux.
+
+### 5. Comments UI
+
+Created:
+
+- `CommentCard.tsx`
+- `CommentsList.tsx`
+
+**CommentCard:**
+
+- Displays the comment author's photo or an initials fallback.
+- Displays the author's name and comment date.
+- Displays comment content.
+- Displays the comment image when available.
+- Uses semantic `<time>` markup.
+
+**CommentsList:**
+
+- Displays loading skeletons.
+- Displays an empty state.
+- Displays an error state with Retry.
+- Renders comments using semantic list elements.
+- Supports Load More when another page is available.
+
+Integrated the comments section into `PostDetailsPage.tsx`.
+
+Comments are displayed on Post Details pages only, not in the Home Feed.
+
+### 6. Add Comment Form
+
+Created:
+
+- `CreateCommentForm.tsx`
+- `useCreateComment.ts`
+
+Implemented:
+
+- React Hook Form and Zod validation.
+- Required, non-empty comment content.
+- Optional image upload using the existing `imageSchema`.
+- Image preview using `URL.createObjectURL`.
+- Object URL cleanup using `URL.revokeObjectURL`.
+- Ability to remove the selected image.
+- Disabled submission while the mutation is pending.
+- Success and error toast messages.
+- Form reset after successful submission.
+- Preservation of form values after a failed submission.
+
+After a successful submission:
+
+- Invalidates the corresponding comments query.
+- Invalidates post queries so displayed post data can refresh.
+
+### 7. Automated Tests
+
+Added:
+
+- `CommentsList.test.tsx` — 6 tests.
+- `CreateCommentForm.test.tsx` — 9 tests.
+
+Coverage includes:
+
+**CommentsList:**
+
+- Loading state.
+- Empty state.
+- Rendering comments.
+- Error state and Retry.
+- Loading the next page.
+- Disabling Load More while fetching.
+
+**CreateCommentForm:**
+
+- Required content validation.
+- Text-only submission.
+- Text with image submission.
+- Image preview and removal.
+- Reset after successful submission.
+- Preserving values after failure.
+- Invalid image type.
+- Image larger than 5 MB.
+- Preventing repeated submission while pending.
+
+### 8. Scope & Final Validation
+
+- No Comment Like functionality was introduced.
+- No comment replies, editing, or deletion were introduced.
+- No unrelated post interactions were changed.
+- Existing Feed and Post Details behavior was preserved.
+
+Final validation:
+
+- `npm run test:run` — Passed (17 test files, 101/101 tests).
+- `npm run lint` — Passed.
+- `npm run build` — Passed, including TypeScript compilation.
+- Get Post Comments API — Manually verified through Postman.
+- Create Comment API — Manually verified through Postman for text-only and text-with-image submissions.
+
+**Build note:** Vite reports that the generated JavaScript chunk is `613.94 kB` after minification, exceeding the default 500 kB warning threshold. The production build succeeds. Bundle optimization and code splitting remain deferred.
+
+---
+
 ## 4. Deferred Work
 
 The following items are intentionally postponed:
@@ -1643,7 +1818,7 @@ The following items are intentionally postponed:
 - Any refresh-token implementation unless supported by the API documentation.
 - Notifications functionality.
 - Actual feature implementation for the placeholder pages.
-- Comments functionality.
+- Comment Like, Replies, Edit, and Delete functionality.
 - Native Web Share API integration (`navigator.share`), if needed in the future.
 
 **Optimistic Like / Unlike (Optional / Deferred):**
@@ -1701,23 +1876,21 @@ The following improvements were identified during the project review. They are r
 | Day 12 | View Post Likes & Share Post                                  | Completed |
 | Day 13 | Bookmarks & Saved Posts                                       | Completed |
 | Day 14 | Buffer — Like & Bookmark Review                               | Completed |
+| Day 15 | View Comments, Add Comment & Pagination                       | Completed |
 
-**Latest milestone:** Day 14 — Like & Bookmark Review completed.
+**Latest milestone:** Day 15 — View Comments, Add Comment & Pagination completed.
 
-**Project status:** Days 0–14 completed. Optimistic Like / Unlike remains optional and deferred.
+**Project status:** Days 0–15 completed. Comment Like, Replies, Edit, and Delete remain deferred. Optimistic Like / Unlike remains optional and deferred.
 
 **Latest validation:**
 
-- Full test suite: 86/86 tests passed across 15 test files.
+- Full test suite: 101/101 tests passed across 17 test files.
 - `npm run lint` — Passed.
-- `npm run build` — Passed.
+- `npm run build` — Passed, including TypeScript compilation.
 
 **Latest API verification:**
 
-- Get Post Likes (`GET /posts/{{postId}}/likes`) returns users who liked the post with pagination metadata.
-- Share Post (`POST /posts/{{postId}}/share`) creates a new post referencing the original post.
-- Sharing the same post again returns HTTP `409` with `Post already shared`.
-- Bookmark / Unbookmark (`PUT /posts/{{postId}}/bookmark`) toggles the bookmark state.
-- Get Bookmarks (`GET /users/bookmarks`) returns saved posts with pagination metadata.
-- The regular posts feed includes the `bookmarked` property.
-- Copy Link is a frontend-only action that copies the post URL.
+- Get Post Comments (`GET /posts/{{postId}}/comments`) returns comments with pagination metadata.
+- Create Comment (`POST /posts/{{postId}}/comments`) supports required text content and an optional image.
+- Empty comment content is rejected by the API.
+- Text-only and text-with-image comment submissions were manually verified through Postman.

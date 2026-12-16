@@ -202,3 +202,55 @@ export interface GetBookmarksResponse {
     pagination: PostsPagination
   }
 }
+
+// Comments
+
+export interface PostComment {
+  _id: string
+  content: string
+  image?: string
+  commentCreator: PostAuthor
+  post: string
+  parentComment: string | null
+  likes: unknown[]
+  createdAt: string
+  repliesCount: number
+}
+
+export interface CreatedComment {
+  _id: string
+  id: string
+  content: string
+  image?: string
+  commentCreator: PostAuthor
+  post: string
+  parentComment: null
+  likes: unknown[]
+  createdAt: string
+  likesCount: number
+  isReply: boolean
+}
+
+export interface GetPostCommentsResponse {
+  success: boolean
+  message: string
+  data: {
+    comments: PostComment[]
+  }
+  meta: {
+    pagination: PostsPagination
+  }
+}
+
+export interface CreateCommentInput {
+  content: string
+  image?: File
+}
+
+export interface CreateCommentResponse {
+  success: boolean
+  message: string
+  data: {
+    comment: CreatedComment
+  }
+}

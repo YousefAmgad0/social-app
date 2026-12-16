@@ -1,9 +1,10 @@
-
 import axios from 'axios'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 
 import { authQueryKeys } from '@/features/auth/queryKeys'
+import CommentsList from '@/features/posts/components/CommentsList'
+import CreateCommentForm from '@/features/posts/components/CreateCommentForm'
 import PostCard from '@/features/posts/components/PostCard'
 import PostCardSkeleton from '@/features/posts/components/PostCardSkeleton'
 import { useGetPost } from '@/features/posts/hooks/useGetPost'
@@ -25,8 +26,7 @@ function PostDetailsPage() {
     refetch,
   } = useGetPost(postId ?? '')
 
-  const isNotFound =
-    axios.isAxiosError(error) && error.response?.status === 404
+  const isNotFound = axios.isAxiosError(error) && error.response?.status === 404
 
   if (isPending) {
     return (
@@ -110,6 +110,13 @@ function PostDetailsPage() {
         currentUserId={currentUser?._id}
         onPostDeleted={() => navigate('/')}
       />
+
+      {postId && (
+        <>
+          <CommentsList postId={postId} />
+          <CreateCommentForm postId={postId} />
+        </>
+      )}
     </main>
   )
 }

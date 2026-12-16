@@ -1,10 +1,12 @@
-
 import axiosInstance from '@/shared/lib/axios'
 import type {
   BookmarkPostResponse,
+  CreateCommentInput,
+  CreateCommentResponse,
   CreatePostInput,
   CreatePostResponse,
   GetBookmarksResponse,
+  GetPostCommentsResponse,
   GetPostLikesResponse,
   GetPostResponse,
   GetPostsParams,
@@ -146,6 +148,43 @@ export async function getBookmarks(
     {
       params: { page, limit },
     },
+  )
+
+  return data
+}
+
+// Comments
+
+export async function getPostComments(
+  postId: string,
+  page = 1,
+  limit = 10,
+): Promise<GetPostCommentsResponse> {
+  const { data } = await axiosInstance.get<GetPostCommentsResponse>(
+    `/posts/${postId}/comments`,
+    {
+      params: { page, limit },
+    },
+  )
+
+  return data
+}
+
+export async function createComment(
+  postId: string,
+  input: CreateCommentInput,
+): Promise<CreateCommentResponse> {
+  const formData = new FormData()
+
+  formData.append('content', input.content)
+
+  if (input.image) {
+    formData.append('image', input.image)
+  }
+
+  const { data } = await axiosInstance.post<CreateCommentResponse>(
+    `/posts/${postId}/comments`,
+    formData,
   )
 
   return data
