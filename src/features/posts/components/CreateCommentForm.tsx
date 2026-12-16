@@ -8,7 +8,10 @@ import { useCreateComment } from '@/features/posts/hooks/useCreateComment'
 import { IMAGE_ACCEPT, imageSchema } from '@/shared/schemas/imageSchema'
 
 const createCommentSchema = z.object({
-  content: z.string().trim().min(1, 'Comment content is required.'),
+  content: z
+    .string()
+    .trim()
+    .min(2, 'Comment must be at least 2 characters long.'),
   image: imageSchema.optional(),
 })
 type CreateCommentFormValues = z.infer<typeof createCommentSchema>

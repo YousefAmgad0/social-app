@@ -1,11 +1,13 @@
+
 import CommentCard from '@/features/posts/components/CommentCard'
 import { useGetPostComments } from '@/features/posts/hooks/useGetPostComments'
 
 interface CommentsListProps {
   postId: string
+  currentUserId?: string
 }
 
-function CommentsList({ postId }: CommentsListProps) {
+function CommentsList({ postId, currentUserId }: CommentsListProps) {
   const {
     data,
     isPending,
@@ -75,7 +77,11 @@ function CommentsList({ postId }: CommentsListProps) {
         <ul className="space-y-3">
           {comments.map((comment) => (
             <li key={comment._id}>
-              <CommentCard comment={comment} />
+              <CommentCard
+                comment={comment}
+                postId={postId}
+                currentUserId={currentUserId}
+              />
             </li>
           ))}
         </ul>

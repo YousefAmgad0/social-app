@@ -1798,7 +1798,7 @@ Coverage includes:
 - No unrelated post interactions were changed.
 - Existing Feed and Post Details behavior was preserved.
 
-Final validation:
+Final validation at the end of Day 15:
 
 - `npm run test:run` — Passed (17 test files, 101/101 tests).
 - `npm run lint` — Passed.
@@ -1806,7 +1806,251 @@ Final validation:
 - Get Post Comments API — Manually verified through Postman.
 - Create Comment API — Manually verified through Postman for text-only and text-with-image submissions.
 
-**Build note:** Vite reports that the generated JavaScript chunk is `613.94 kB` after minification, exceeding the default 500 kB warning threshold. The production build succeeds. Bundle optimization and code splitting remain deferred.
+**Build note:** The generated JavaScript chunk exceeded the default 500 kB warning threshold. The production build succeeded. Bundle optimization and code splitting remain deferred.
+
+---
+
+## Day 16 — Edit Comment & Delete Comment
+
+**Status:** Implementation completed and verified
+
+Implemented editing and deleting comments on Post Details pages, including owner-only action controls, confirmation dialogs, query cache invalidation, accessibility improvements, and automated tests.
+
+### 1. API Verification
+
+Verified both endpoints using the authoritative Route Posts API collection and manual Postman responses.
+
+**Update Comment:**
+
+```http
+PUT /posts/{{postId}}/comments/{{commentId}}
+```
+
+- Authentication: Bearer token.
+- Uses `multipart/form-data`.
+- `content` is required.
+- `image` is optional.
+- Verified updating the comment content without sending a new image.
+- Confirmed that the existing image remains unchanged when only `content` is sent.
+- Verified replacing the existing image by sending both `content` and a new `image`.
+
+The API returned the message:
+
+```text
+comment updated successfully
+```
+
+**Delete Comment:**
+
+```http
+DELETE /posts/{{postId}}/comments/{{commentId}}
+```
+
+- Authentication: Bearer token.
+- No request body.
+- Successful response:
+
+```json
+{
+  "success": true,
+  "message": "comment deleted successfully",
+  "data": {}
+}
+```
+
+- Verified that the deleted comment ID no longer appears in the comments response.
+- Confirmed that `meta.pagination.total` decreased from 7 to 6 after deletion.
+
+**Important API observations:**
+
+- The comment owner identifier is `commentCreator._id`.
+- The minimum accepted comment content length was verified as 2 characters.
+- The exact HTTP status codes were not recorded.
+- Backend authorization behavior for non-owner edit/delete requests was not tested. Frontend owner-only controls do not replace backend authorization.
+
+### 2. TypeScript Types & API Services
+
+Updated:
+
+- `src/features/posts/types/post.types.ts`
+- `src/features/posts/services/postsService.ts`
+
+Added:
+
+- `UpdateCommentInput`
+- `UpdatedComment`
+- `UpdateCommentResponse`
+
+Added services:
+
+- `updateComment(postId, commentId, input)`
+- `deleteComment(postId, commentId)`
+
+**Update Comment service:**
+
+- Uses `PUT`.
+- Sends `FormData`.
+- Always includes the required `content`.
+- Includes `image` only when a new image is selected.
+- Does not send an image-removal instruction because that behavior was not verified.
+
+**Delete Comment service:**
+
+- Uses `DELETE`.
+- Does not send a request body.
+- Does not assume an undocumented response payload.
+
+### 3. Mutation Hooks & Query Cache
+
+Created:
+
+- `useUpdateComment.ts`
+- `useDeleteComment.ts`
+
+**useUpdateComment:**
+
+- Uses TanStack Query's `useMutation`.
+- Calls the verified update service.
+- Invalidates the corresponding post comments query after success.
+
+**useDeleteComment:**
+
+- Uses TanStack Query's `useMutation`.
+- Calls the verified delete service.
+- Invalidates the corresponding comments query.
+- Invalidates the posts feed query.
+- Invalidates the corresponding Post Details query.
+
+The implementation relies on query invalidation instead of optimistic updates.
+
+Server state remains managed by TanStack Query, not Redux.
+
+### 4. Comment Actions Menu
+
+Updated:
+
+- `PostActionsMenu.tsx`
+
+Made the existing actions menu reusable for posts and comments through the optional `itemLabel` prop.
+
+For comments, the menu displays:
+
+- Edit comment.
+- Delete comment.
+
+Implemented and verified:
+
+- Accessible button and menu labels.
+- Escape key support.
+- Closing when clicking outside the menu.
+- Returning focus to the trigger after Escape.
+- Returning focus to the trigger after clicking outside.
+- Closing the menu before invoking Edit or Delete callbacks.
+
+Comment actions are displayed only when the current user ID matches `comment.commentCreator._id`.
+
+### 5. Edit Comment Dialog
+
+Created:
+
+- `EditCommentDialog.tsx`
+
+Implemented:
+
+- React Hook Form and Zod validation.
+- Initial content populated from the existing comment.
+- Minimum content length of 2 characters.
+- Optional image upload using the existing `imageSchema`.
+- Existing image preview.
+- New image preview using `URL.createObjectURL`.
+- Object URL cleanup using `URL.revokeObjectURL`.
+- Save disabled when there are no actual changes.
+- Pending state to prevent repeated submissions.
+- Success and error toast messages.
+- Preservation of edited values after a failed update.
+- Cancel and Escape handling.
+- Focus restoration after closing the dialog.
+
+The update request always includes the required content and includes a new image only when one has been selected.
+
+Existing images are preserved when the user updates the content without selecting a replacement image.
+
+### 6. Delete Comment & Confirmation Dialog
+
+Updated:
+
+- `CommentCard.tsx`
+- `CommentsList.tsx`
+- `PostDetailsPage.tsx`
+
+Implemented:
+
+- Reused the existing `ConfirmDialog` from Day 9.
+- Delete confirmation before sending the request.
+- Disabled repeated submission while deletion is pending.
+- Success toast after deletion.
+- Error toast when deletion fails.
+- Closing the confirmation dialog after successful deletion.
+- Keeping the dialog open after a failed deletion.
+- Passing the current user ID from Post Details to the comments list.
+
+No new dialog dependency was introduced.
+
+### 7. Automated Tests
+
+Added:
+
+- `CommentCard.test.tsx` — 7 tests.
+- `EditCommentDialog.test.tsx` — 5 tests.
+- `PostActionsMenu.test.tsx` — 6 tests.
+
+Coverage includes:
+
+**CommentCard:**
+
+- Shows actions for the comment owner.
+- Hides actions for a non-owner.
+- Hides actions when the current user ID is missing.
+- Canceling confirmation does not delete the comment.
+- Confirming deletion calls the mutation with the correct IDs.
+- Successful deletion displays a success toast and closes the dialog.
+- Failed deletion displays an error toast and keeps the dialog open.
+
+**EditCommentDialog:**
+
+- Renders the existing comment content.
+- Keeps Save disabled when no changes are made.
+- Submits the updated content and displays a success toast.
+- Displays an error toast when updating fails.
+- Shows the updated content when reopening the dialog after saving.
+
+**PostActionsMenu:**
+
+- Renders the accessible actions button.
+- Opens the menu and displays Edit and Delete.
+- Closes on outside click and restores focus.
+- Closes on Escape and restores focus.
+- Calls the Edit callback.
+- Calls the Delete callback.
+
+### 8. Scope & Final Validation
+
+- Comment Like was not implemented.
+- Comment Replies were not implemented.
+- No optimistic comment updates were introduced.
+- Existing post editing and deletion functionality was preserved.
+- Existing `ConfirmDialog` was reused.
+- No new dependencies were added.
+
+Final validation:
+
+- `npm run test:run` — Passed (20 test files, 119/119 tests).
+- `npm run lint` — Passed.
+- `npm run build` — Passed, including TypeScript compilation.
+- Update Comment API — Manually verified through Postman.
+- Delete Comment API — Manually verified through Postman.
+
+**Build note:** The generated JavaScript chunk is `620.03 kB` after minification, exceeding the default 500 kB warning threshold. The production build succeeds. Bundle optimization and code splitting remain deferred.
 
 ---
 
@@ -1818,7 +2062,8 @@ The following items are intentionally postponed:
 - Any refresh-token implementation unless supported by the API documentation.
 - Notifications functionality.
 - Actual feature implementation for the placeholder pages.
-- Comment Like, Replies, Edit, and Delete functionality.
+- Comment Like functionality.
+- Comment Replies functionality.
 - Native Web Share API integration (`navigator.share`), if needed in the future.
 
 **Optimistic Like / Unlike (Optional / Deferred):**
@@ -1842,10 +2087,11 @@ The following improvements were identified during the project review. They are r
 - Add Like edge-case tests: zero likes, rapid Like / Unlike interactions, API failure, and non-negative likes count.
 - Expand Share and Likes Dialog tests: empty states, clipboard fallback/failure, invalid links, and loading/error states.
 - Expand Bookmark tests: empty pages, pagination failures, Bookmark-to-Saved navigation, unbookmark removal, and preserving existing data during loading or errors.
+- Add dedicated tests for mutation hooks, including query invalidation behavior for comment updates and deletions.
 
 ### P2 — Maintainability & Consistency
 
-- Deduplicate dialog Escape and focus-return behavior.
+- Deduplicate dialog Escape and focus-return behavior where appropriate.
 - Align Likes Dialog and Saved Posts loading, error, and empty states.
 - Review shared pagination logic for Likes and Bookmarks.
 - Review API type organization and endpoint documentation.
@@ -1877,14 +2123,15 @@ The following improvements were identified during the project review. They are r
 | Day 13 | Bookmarks & Saved Posts                                       | Completed |
 | Day 14 | Buffer — Like & Bookmark Review                               | Completed |
 | Day 15 | View Comments, Add Comment & Pagination                       | Completed |
+| Day 16 | Edit Comment & Delete Comment                                 | Completed |
 
-**Latest milestone:** Day 15 — View Comments, Add Comment & Pagination completed.
+**Latest milestone:** Day 16 — Edit Comment & Delete Comment completed.
 
-**Project status:** Days 0–15 completed. Comment Like, Replies, Edit, and Delete remain deferred. Optimistic Like / Unlike remains optional and deferred.
+**Project status:** Days 0–16 completed. Comment Like and Replies remain deferred. Optimistic Like / Unlike remains optional and deferred.
 
 **Latest validation:**
 
-- Full test suite: 101/101 tests passed across 17 test files.
+- Full test suite: 119/119 tests passed across 20 test files.
 - `npm run lint` — Passed.
 - `npm run build` — Passed, including TypeScript compilation.
 
@@ -1892,5 +2139,8 @@ The following improvements were identified during the project review. They are r
 
 - Get Post Comments (`GET /posts/{{postId}}/comments`) returns comments with pagination metadata.
 - Create Comment (`POST /posts/{{postId}}/comments`) supports required text content and an optional image.
-- Empty comment content is rejected by the API.
-- Text-only and text-with-image comment submissions were manually verified through Postman.
+- Update Comment (`PUT /posts/{{postId}}/comments/{{commentId}}`) supports content updates and optional image replacement.
+- Existing comment images remain unchanged when updating content without sending a new image.
+- Delete Comment (`DELETE /posts/{{postId}}/comments/{{commentId}}`) removes the comment successfully.
+- Comment ownership is identified through `commentCreator._id`.
+- Text-only and text-with-image comment creation, comment updates, and comment deletion were manually verified through Postman.

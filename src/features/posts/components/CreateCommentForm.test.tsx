@@ -72,7 +72,7 @@ describe('CreateCommentForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add Comment' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Comment content is required.',
+      'Comment must be at least 2 characters long.',
     )
 
     expect(mocks.mutate).not.toHaveBeenCalled()

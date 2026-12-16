@@ -200,7 +200,7 @@ describe('PostDetailsPage', () => {
 
     renderPostDetailsPage()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Post actions' }))
+    fireEvent.click(screen.getByRole('button', { name: 'post actions' }))
 
     fireEvent.click(screen.getByRole('menuitem', { name: 'Delete post' }))
 

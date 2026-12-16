@@ -254,3 +254,30 @@ export interface CreateCommentResponse {
     comment: CreatedComment
   }
 }
+
+export interface UpdateCommentInput {
+  content: string
+  image?: File
+}
+
+export interface UpdatedComment {
+  _id: string
+  id: string
+  content: string
+  image?: string
+  commentCreator: PostAuthor
+  post: string
+  parentComment: string | null
+  likes: unknown[]
+  createdAt: string
+  likesCount: number
+  isReply: boolean
+}
+
+export interface UpdateCommentResponse {
+  success: boolean
+  message: string
+  data: {
+    comment: UpdatedComment
+  }
+}

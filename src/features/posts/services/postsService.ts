@@ -16,6 +16,8 @@ import type {
   SharePostResponse,
   UpdatePostInput,
   UpdatePostResponse,
+  UpdateCommentInput,
+  UpdateCommentResponse,
 } from '@/features/posts/types/post.types'
 
 export async function getPosts(
@@ -188,4 +190,32 @@ export async function createComment(
   )
 
   return data
+}
+
+export async function updateComment(
+  postId: string,
+  commentId: string,
+  input: UpdateCommentInput,
+): Promise<UpdateCommentResponse> {
+  const formData = new FormData()
+
+  formData.append('content', input.content)
+
+  if (input.image) {
+    formData.append('image', input.image)
+  }
+
+  const { data } = await axiosInstance.put<UpdateCommentResponse>(
+    `/posts/${postId}/comments/${commentId}`,
+    formData,
+  )
+
+  return data
+}
+
+export async function deleteComment(
+  postId: string,
+  commentId: string,
+): Promise<void> {
+  await axiosInstance.delete(`/posts/${postId}/comments/${commentId}`)
 }

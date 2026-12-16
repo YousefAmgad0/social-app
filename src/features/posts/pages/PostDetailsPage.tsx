@@ -113,7 +113,7 @@ function PostDetailsPage() {
 
       {postId && (
         <>
-          <CommentsList postId={postId} />
+          <CommentsList postId={postId} currentUserId={currentUser?._id} />
           <CreateCommentForm postId={postId} />
         </>
       )}

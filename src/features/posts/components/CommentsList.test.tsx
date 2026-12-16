@@ -1,5 +1,6 @@
 
 import { fireEvent, render, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import CommentsList from '@/features/posts/components/CommentsList'
@@ -45,6 +46,22 @@ function createMockResult(overrides = {}) {
   }
 }
 
+function renderCommentsList() {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: {
+        retry: false,
+      },
+    },
+  })
+
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <CommentsList postId="post-1" />
+    </QueryClientProvider>,
+  )
+}
+
 describe('CommentsList', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -63,7 +80,7 @@ describe('CommentsList', () => {
       }) as unknown as ReturnType<typeof useGetPostComments>,
     )
 
-    render(<CommentsList postId="post-1" />)
+    renderCommentsList()
 
     expect(screen.getByLabelText('Loading comments')).toBeInTheDocument()
   })
@@ -83,7 +100,7 @@ describe('CommentsList', () => {
       }) as unknown as ReturnType<typeof useGetPostComments>,
     )
 
-    render(<CommentsList postId="post-1" />)
+    renderCommentsList()
 
     expect(
       screen.getByText('No comments yet. Be the first to comment.'),
@@ -105,7 +122,7 @@ describe('CommentsList', () => {
       }) as unknown as ReturnType<typeof useGetPostComments>,
     )
 
-    render(<CommentsList postId="post-1" />)
+    renderCommentsList()
 
     expect(
       screen.getByText('This is my first comment'),
@@ -121,7 +138,7 @@ describe('CommentsList', () => {
       }) as unknown as ReturnType<typeof useGetPostComments>,
     )
 
-    render(<CommentsList postId="post-1" />)
+    renderCommentsList()
 
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Failed to load comments. Please try again.',
@@ -148,7 +165,7 @@ describe('CommentsList', () => {
       }) as unknown as ReturnType<typeof useGetPostComments>,
     )
 
-    render(<CommentsList postId="post-1" />)
+    renderCommentsList()
 
     fireEvent.click(
       screen.getByRole('button', { name: 'Load more comments' }),
@@ -174,7 +191,7 @@ describe('CommentsList', () => {
       }) as unknown as ReturnType<typeof useGetPostComments>,
     )
 
-    render(<CommentsList postId="post-1" />)
+    renderCommentsList()
 
     expect(
       screen.getByRole('button', { name: 'Loading...' }),
