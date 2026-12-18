@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import ConfirmDialog from '@/features/posts/components/ConfirmDialog'
 import EditCommentDialog from '@/features/posts/components/EditCommentDialog'
 import PostActionsMenu from '@/features/posts/components/PostActionsMenu'
+import RepliesList from '@/features/posts/components/RepliesList'
 import { useDeleteComment } from '@/features/posts/hooks/useDeleteComment'
 import { useLikeComment } from '@/features/posts/hooks/useLikeComment'
 import type { PostComment } from '@/features/posts/types/post.types'
@@ -39,6 +40,7 @@ function getInitials(name: string): string {
 function CommentCard({ comment, postId, currentUserId }: CommentCardProps) {
   const [isEditOpen, setIsEditOpen] = useState(false)
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
+  const [isRepliesOpen, setIsRepliesOpen] = useState(false)
 
   const menuButtonRef = useRef<HTMLButtonElement>(null)
 
@@ -172,7 +174,24 @@ function CommentCard({ comment, postId, currentUserId }: CommentCardProps) {
           >
             {likesCount} {likesCount === 1 ? 'Like' : 'Likes'}
           </span>
+
+          <button
+            type="button"
+            onClick={() => setIsRepliesOpen((previous) => !previous)}
+            aria-expanded={isRepliesOpen}
+            className="font-medium text-indigo-600 transition hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300"
+          >
+            {isRepliesOpen
+              ? 'Hide Replies'
+              : comment.repliesCount > 0
+                ? `View Replies (${comment.repliesCount})`
+                : 'Reply'}
+          </button>
         </footer>
+
+        {isRepliesOpen && (
+          <RepliesList postId={postId} commentId={comment._id} />
+        )}
       </article>
 
       {isOwner && (

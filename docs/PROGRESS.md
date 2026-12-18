@@ -2183,7 +2183,6 @@ Coverage includes:
 ### 7. Scope & Final Validation
 
 - Comment Like / Unlike was implemented.
-- Comment Replies remain deferred to Day 18.
 - No endpoint for viewing comment likers was implemented.
 - No Optimistic Update was introduced.
 - Existing post interactions and Day 16 comment editing/deletion were preserved.
@@ -2203,6 +2202,249 @@ Final validation:
 
 ---
 
+## Day 18 — View Replies, Add Reply & Reply Image Upload
+
+**Status:** Implementation completed; final full-suite validation pending
+
+Implemented viewing replies on comments, adding text and image replies, and paginated reply loading.
+
+### 1. API Verification
+
+Verified the following endpoints using the authoritative Route Posts API collection and manual Postman responses.
+
+**Get Comment Replies:**
+
+```http
+GET /posts/{{postId}}/comments/{{commentId}}/replies?page=1&limit=10
+```
+
+- Authentication: Bearer token.
+- Query parameters: `page` and `limit`.
+- No request body.
+- Returns replies inside `data.replies`.
+- Pagination metadata is available in `meta.pagination`.
+- Manually verified an empty response and a response containing two replies.
+
+**Create Reply:**
+
+```http
+POST /posts/{{postId}}/comments/{{commentId}}/replies
+```
+
+- Authentication: Bearer token.
+- Uses `multipart/form-data`.
+- Supports `content` and optional `image`.
+- The parent comment is identified through the endpoint URL; it is not sent as a request body field.
+- Manually verified a successful response containing `data.reply`, including reply author, content, parent comment, post, likes, and creation date.
+- The response may include an image URL.
+
+**Important API observations:**
+
+- The replies endpoint returns `currentPage`, `limit`, `total`, and `numberOfPages`.
+- The next page is determined using `currentPage < numberOfPages`.
+- The comments response includes `repliesCount`.
+- The Postman collection does not document response bodies for these endpoints; response structures were confirmed through manual Postman testing.
+- API-side content minimum length and image size/type limits were not confirmed.
+
+### 2. TypeScript Types & API Services
+
+Updated:
+
+- `src/features/posts/types/post.types.ts`
+- `src/features/posts/services/postsService.ts`
+
+Added:
+
+- `Reply`
+- `GetCommentRepliesResponse`
+- `CreateReplyInput`
+- `CreateReplyResponse`
+
+Updated `PostComment` with `repliesCount`.
+
+Added services:
+
+- `getCommentReplies(postId, commentId, page, limit)`
+- `createReply(postId, commentId, input)`
+
+The Create Reply service uses `FormData` with `content` and optional `image`.
+
+### 3. Query Keys & Hooks
+
+Updated:
+
+- `src/features/posts/queryKeys.ts`
+
+Added:
+
+- `postsQueryKeys.allReplies()`
+- `postsQueryKeys.replies(postId, commentId)`
+
+Created:
+
+- `useGetCommentReplies.ts`
+- `useCreateReply.ts`
+
+**useGetCommentReplies:**
+
+- Uses `useInfiniteQuery`.
+- Fetches replies in pages of 10.
+- Determines the next page using `currentPage` and `numberOfPages`.
+- Uses a dedicated query key for each post/comment pair.
+- Supports enabling or disabling the query.
+
+**useCreateReply:**
+
+- Uses `useMutation`.
+- Calls the verified Create Reply service.
+- Uses an invalidation-only approach; no Optimistic Update is implemented.
+- After success, invalidates:
+  - The corresponding replies query.
+  - The corresponding comments query.
+  - All feed queries.
+  - The corresponding Post Details query.
+- Awaits all invalidation operations using `Promise.all`.
+
+### 4. Reply UI
+
+Created:
+
+- `ReplyCard.tsx`
+- `RepliesList.tsx`
+
+**ReplyCard:**
+
+- Displays the reply author's name and username.
+- Displays the creation date using semantic `<time>` markup.
+- Displays reply content.
+- Displays the author's profile photo or initials fallback.
+- Displays the attached image when available.
+- Does not implement editing, deletion, or Like actions for replies.
+
+**RepliesList:**
+
+- Displays loading skeletons.
+- Displays an error state with Retry.
+- Displays an empty state.
+- Renders replies using semantic list elements.
+- Supports Load More pagination.
+- Includes the Add Reply form.
+
+### 5. Comment Integration & Lazy Loading
+
+Updated:
+
+- `CommentCard.tsx`
+
+Implemented:
+
+- Displays the Reply action when a comment has no replies.
+- Displays View Replies with the current `repliesCount` when replies exist.
+- Uses `aria-expanded` to communicate the expanded state.
+- Mounts `RepliesList` only when the user opens the replies section.
+- Keeps replies hidden until requested by the user.
+
+Lazy loading was verified through a component-level test confirming that the replies API is not called before opening the section.
+
+Closing and reopening the replies section may trigger a refetch depending on TanStack Query's cache freshness settings. This is expected behavior.
+
+### 6. Add Reply Form
+
+Created:
+
+- `AddReplyForm.tsx`
+
+Implemented:
+
+- React Hook Form and Zod validation.
+- Non-empty reply content validation.
+- Optional image upload using the existing `imageSchema`.
+- Image preview using `URL.createObjectURL`.
+- Object URL cleanup using `URL.revokeObjectURL`.
+- Ability to remove the selected image.
+- Disabled submission while the mutation is pending.
+- Success and error toast messages.
+- Form reset after successful submission.
+- Preservation of form values after a failed submission.
+
+The existing image schema enforces the application's client-side image validation. API-side image limits were not independently verified.
+
+### 7. Automated Tests
+
+Added tests covering:
+
+**API Services:**
+
+- Get Comment Replies with default and custom pagination.
+- Create Reply with content and image.
+- Create Reply with text only.
+
+**Query Hooks:**
+
+- Disabled replies query.
+- First-page fetching.
+- Next-page fetching.
+- Last-page detection.
+- Create Reply mutation arguments.
+- Query invalidation after successful creation.
+
+**RepliesList:**
+
+- Loading state.
+- Error state and Retry.
+- Empty state.
+- Rendering replies from multiple pages.
+- Load More.
+- Disabling Load More while fetching.
+- Passing the correct IDs to the hook and form.
+
+**AddReplyForm:**
+
+- Required content validation.
+- Text-only submission.
+- Submission with an image.
+- Image preview and removal.
+- Reset after successful submission.
+- Preserving values after failure.
+- Invalid image type.
+- Image larger than 5 MB.
+- Preventing repeated submission while pending.
+
+**CommentCard:**
+
+- Reply action when no replies exist.
+- Correct replies count.
+- Opening and closing the replies section.
+- `aria-expanded` state.
+- Lazy loading: no API request before opening replies.
+
+**ReplyCard:**
+
+- Author information, date, and content.
+- Profile photo.
+- Initials fallback.
+- Attached image.
+- No image rendering when the reply has no image.
+
+### 8. Scope & Validation
+
+- View Replies was implemented.
+- Add Reply with optional image was implemented.
+- Reply editing and deletion were not implemented because no verified endpoints were available.
+- Reply Like functionality was not implemented.
+- No Optimistic Update was introduced.
+- Existing comment and post functionality was preserved.
+- No new dependencies were added.
+
+Additional test results:
+
+- Lazy Loading test — Passed (1/1).
+- ReplyCard tests — Passed (5/5).
+
+**Final full-suite validation:** Pending rerun after the additional tests.
+
+---
+
 ## 4. Deferred Work
 
 The following items are intentionally postponed:
@@ -2211,7 +2453,7 @@ The following items are intentionally postponed:
 - Any refresh-token implementation unless supported by the API documentation.
 - Notifications functionality.
 - Actual feature implementation for the placeholder pages.
-- Comment Replies functionality.
+- Reply editing, deletion, and Like functionality, pending verified API endpoints.
 - Viewing users who liked a comment, unless a verified API endpoint becomes available.
 - Native Web Share API integration (`navigator.share`), if needed in the future.
 
@@ -2254,36 +2496,42 @@ The following improvements were identified during the project review. They are r
 
 ## 6. Current Project Status
 
-| Day | Description | Status |
-|---|---|---|
-| Day 0 | Project Audit & Planning | Completed |
-| Day 1 | Project Foundation & Authentication Setup | Completed |
-| Day 2 | Session Restoration, Protected Routes & Axios Interceptors | Completed |
-| Day 3 | App Layout, Navigation & Theme Management | Completed |
-| Day 4 | Change Password, Profile Photo Upload, Settings & Auth Review | Completed |
-| Day 5 | Home Feed & Posts Listing | Completed |
-| Day 6 | Pagination, Feed Tabs, Refresh & Image Filter | Completed |
-| Day 7 | Frontend Search, Sorting & URL State | Completed |
-| Day 8 | Create Post, Image Upload & Preview | Completed |
-| Day 9 | Edit Post, Delete Post & Confirmation Dialogs | Completed |
-| Day 10 | Post Details Page | Completed |
-| Day 11 | Like & Unlike Posts | Completed |
-| Day 12 | View Post Likes & Share Post | Completed |
-| Day 13 | Bookmarks & Saved Posts | Completed |
-| Day 14 | Buffer — Like & Bookmark Review | Completed |
-| Day 15 | View Comments, Add Comment & Pagination | Completed |
-| Day 16 | Edit Comment & Delete Comment | Completed |
-| Day 17 | Like & Unlike Comment | Completed |
+| Day    | Description                                                   | Status                                             |
+| ------ | ------------------------------------------------------------- | -------------------------------------------------- |
+| Day 0  | Project Audit & Planning                                      | Completed                                          |
+| Day 1  | Project Foundation & Authentication Setup                     | Completed                                          |
+| Day 2  | Session Restoration, Protected Routes & Axios Interceptors    | Completed                                          |
+| Day 3  | App Layout, Navigation & Theme Management                     | Completed                                          |
+| Day 4  | Change Password, Profile Photo Upload, Settings & Auth Review | Completed                                          |
+| Day 5  | Home Feed & Posts Listing                                     | Completed                                          |
+| Day 6  | Pagination, Feed Tabs, Refresh & Image Filter                 | Completed                                          |
+| Day 7  | Frontend Search, Sorting & URL State                          | Completed                                          |
+| Day 8  | Create Post, Image Upload & Preview                           | Completed                                          |
+| Day 9  | Edit Post, Delete Post & Confirmation Dialogs                 | Completed                                          |
+| Day 10 | Post Details Page                                             | Completed                                          |
+| Day 11 | Like & Unlike Posts                                           | Completed                                          |
+| Day 12 | View Post Likes & Share Post                                  | Completed                                          |
+| Day 13 | Bookmarks & Saved Posts                                       | Completed                                          |
+| Day 14 | Buffer — Like & Bookmark Review                               | Completed                                          |
+| Day 15 | View Comments, Add Comment & Pagination                       | Completed                                          |
+| Day 16 | Edit Comment & Delete Comment                                 | Completed                                          |
+| Day 17 | Like & Unlike Comment                                         | Completed                                          |
+| Day 18 | View Replies, Add Reply & Reply Image Upload                  | Implementation completed; final validation pending |
 
-**Latest milestone:** Day 17 — Like & Unlike Comment completed.
+**Latest milestone:** Day 18 — View Replies, Add Reply & Reply Image Upload.
 
-**Project status:** Days 0–17 completed. Comment Replies remain deferred to Day 18. Optimistic Like / Unlike remains optional and deferred.
+**Project status:** Days 0–18 implementation completed. Final Day 18 full-suite validation is pending. Reply editing, deletion, and Like remain deferred pending verified API endpoints. Optimistic Like / Unlike remains optional and deferred.
 
-**Latest validation:**
+**Latest confirmed validation before the additional Day 18 tests:**
 
-- Full test suite: 127/127 tests passed across 21 test files.
+- Full test suite: 156/156 tests passed across 25 test files.
 - `npm run lint` — Passed.
 - `npm run build` — Passed, including TypeScript compilation.
+
+**Latest additional test results:**
+
+- Lazy Loading: 1/1 passed.
+- ReplyCard: 5/5 passed.
 
 **Latest API verification:**
 
@@ -2295,4 +2543,6 @@ The following improvements were identified during the project review. They are r
 - Like / Unlike Comment (`PUT /posts/{{postId}}/comments/{{commentId}}/like`) toggles the Like state using the same endpoint.
 - Comment Like state is derived from the current user's ID in the comment's `likes` array.
 - Liking the user's own comment was successfully verified.
-- Comment creation, editing, deletion, and Like / Unlike were manually verified through Postman.
+- Get Comment Replies (`GET /posts/{{postId}}/comments/{{commentId}}/replies`) returns replies with pagination metadata.
+- Create Reply (`POST /posts/{{postId}}/comments/{{commentId}}/replies`) supports content and optional image through multipart form data.
+- Comment creation, editing, deletion, Like / Unlike, and Reply creation were manually verified through Postman.

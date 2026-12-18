@@ -291,3 +291,43 @@ export interface LikeCommentResponse {
     comment: UpdatedComment
   }
 }
+
+// Replies
+
+export interface Reply {
+  _id: string
+  id: string
+  content: string
+  image?: string
+  commentCreator: PostAuthor
+  post: string
+  parentComment: string
+  likes: string[]
+  createdAt: string
+  likesCount: number
+  isReply: true
+}
+
+export interface GetCommentRepliesResponse {
+  success: boolean
+  message: string
+  data: {
+    replies: Reply[]
+  }
+  meta: {
+    pagination: PostsPagination
+  }
+}
+
+export interface CreateReplyInput {
+  content: string
+  image?: File
+}
+
+export interface CreateReplyResponse {
+  success: boolean
+  message: string
+  data: {
+    reply: Reply
+  }
+}

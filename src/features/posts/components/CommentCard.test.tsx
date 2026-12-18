@@ -6,7 +6,7 @@ import CommentCard from '@/features/posts/components/CommentCard'
 import { useDeleteComment } from '@/features/posts/hooks/useDeleteComment'
 import { useLikeComment } from '@/features/posts/hooks/useLikeComment'
 import type { PostComment } from '@/features/posts/types/post.types'
-
+import { useGetCommentReplies } from '@/features/posts/hooks/useGetCommentReplies'
 vi.mock('@/features/posts/hooks/useDeleteComment', () => ({
   useDeleteComment: vi.fn(),
 }))
@@ -69,8 +69,19 @@ vi.mock('@/features/posts/components/PostActionsMenu', () => ({
   ),
 }))
 
+vi.mock('@/features/posts/components/RepliesList', () => ({
+  default: ({ postId, commentId }: { postId: string; commentId: string }) => (
+    <div data-testid="replies-list">
+      Replies for {postId} / {commentId}
+    </div>
+  ),
+}))
+vi.mock('@/features/posts/hooks/useGetCommentReplies', () => ({
+  useGetCommentReplies: vi.fn(),
+}))
 const mockedUseDeleteComment = vi.mocked(useDeleteComment)
 const mockedUseLikeComment = vi.mocked(useLikeComment)
+const mockedUseGetCommentReplies = vi.mocked(useGetCommentReplies)
 const mockedToast = vi.mocked(toast)
 
 const testComment = {
@@ -108,6 +119,15 @@ describe('CommentCard', () => {
       mutate: likeMutateMock,
       isPending: false,
     } as unknown as ReturnType<typeof useLikeComment>)
+    mockedUseGetCommentReplies.mockReturnValue({
+      data: undefined,
+      isPending: true,
+      isError: false,
+      refetch: vi.fn(),
+      hasNextPage: false,
+      isFetchingNextPage: false,
+      fetchNextPage: vi.fn(),
+    } as unknown as ReturnType<typeof useGetCommentReplies>)
   })
 
   it('shows comment actions when the current user is the comment owner', () => {
@@ -351,5 +371,69 @@ describe('CommentCard', () => {
     )
 
     expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+  })
+  it('shows the Reply button when the comment has no replies', () => {
+    render(
+      <CommentCard
+        comment={testComment}
+        postId="post-1"
+        currentUserId="user-2"
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: 'Reply' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
+
+    expect(screen.queryByTestId('replies-list')).not.toBeInTheDocument()
+  })
+
+  it('shows the correct replies count when the comment has replies', () => {
+    const commentWithReplies = {
+      ...testComment,
+      repliesCount: 3,
+    }
+
+    render(
+      <CommentCard
+        comment={commentWithReplies}
+        postId="post-1"
+        currentUserId="user-2"
+      />,
+    )
+
+    expect(
+      screen.getByRole('button', { name: 'View Replies (3)' }),
+    ).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('opens and closes the replies list when clicking the Reply button', () => {
+    render(
+      <CommentCard
+        comment={testComment}
+        postId="post-1"
+        currentUserId="user-2"
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reply' }))
+
+    expect(
+      screen.getByRole('button', { name: 'Hide Replies' }),
+    ).toHaveAttribute('aria-expanded', 'true')
+
+    expect(screen.getByTestId('replies-list')).toHaveTextContent(
+      'Replies for post-1 / comment-1',
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hide Replies' }))
+
+    expect(screen.getByRole('button', { name: 'Reply' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
+
+    expect(screen.queryByTestId('replies-list')).not.toBeInTheDocument()
   })
 })

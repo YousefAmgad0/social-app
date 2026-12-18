@@ -1,4 +1,3 @@
-
 import axiosInstance from '@/shared/lib/axios'
 import type {
   BookmarkPostResponse,
@@ -20,6 +19,9 @@ import type {
   UpdatePostResponse,
   UpdateCommentInput,
   UpdateCommentResponse,
+  CreateReplyInput,
+  CreateReplyResponse,
+  GetCommentRepliesResponse,
 } from '@/features/posts/types/post.types'
 
 export async function getPosts(
@@ -228,6 +230,43 @@ export async function likeComment(
 ): Promise<LikeCommentResponse> {
   const { data } = await axiosInstance.put<LikeCommentResponse>(
     `/posts/${postId}/comments/${commentId}/like`,
+  )
+
+  return data
+}
+
+export async function getCommentReplies(
+  postId: string,
+  commentId: string,
+  page = 1,
+  limit = 10,
+): Promise<GetCommentRepliesResponse> {
+  const { data } = await axiosInstance.get<GetCommentRepliesResponse>(
+    `/posts/${postId}/comments/${commentId}/replies`,
+    {
+      params: { page, limit },
+    },
+  )
+
+  return data
+}
+
+export async function createReply(
+  postId: string,
+  commentId: string,
+  input: CreateReplyInput,
+): Promise<CreateReplyResponse> {
+  const formData = new FormData()
+
+  formData.append('content', input.content)
+
+  if (input.image) {
+    formData.append('image', input.image)
+  }
+
+  const { data } = await axiosInstance.post<CreateReplyResponse>(
+    `/posts/${postId}/comments/${commentId}/replies`,
+    formData,
   )
 
   return data

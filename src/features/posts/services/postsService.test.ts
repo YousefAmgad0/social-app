@@ -3,11 +3,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import axiosInstance from '@/shared/lib/axios'
 import {
   createPost,
+  createReply,
+  getCommentReplies,
   getPost,
   getPostLikes,
   sharePost,
 } from '@/features/posts/services/postsService'
-import type { CreatePostResponse } from '@/features/posts/types/post.types'
+import type {
+  CreatePostResponse,
+  CreateReplyResponse,
+  GetCommentRepliesResponse,
+} from '@/features/posts/types/post.types'
 
 vi.mock('@/shared/lib/axios', () => ({
   default: {
@@ -164,6 +170,7 @@ describe('getPostLikes', () => {
     expect(result).toEqual(response)
   })
 })
+
 describe('sharePost', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -192,5 +199,129 @@ describe('sharePost', () => {
       body: 'Sharing this great post',
     })
     expect(result).toEqual(response)
+  })
+})
+
+describe('getCommentReplies', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  const response = {
+    success: true,
+    message: 'success',
+    data: {
+      replies: [],
+    },
+    meta: {
+      pagination: {
+        currentPage: 1,
+        limit: 10,
+        total: 0,
+        numberOfPages: 0,
+      },
+    },
+  } satisfies GetCommentRepliesResponse
+
+  it('fetches comment replies with default pagination parameters', async () => {
+    mockedGet.mockResolvedValue({ data: response } as never)
+
+    const result = await getCommentReplies('post-1', 'comment-1')
+
+    expect(mockedGet).toHaveBeenCalledTimes(1)
+    expect(mockedGet).toHaveBeenCalledWith(
+      '/posts/post-1/comments/comment-1/replies',
+      {
+        params: {
+          page: 1,
+          limit: 10,
+        },
+      },
+    )
+    expect(result).toEqual(response)
+  })
+
+  it('fetches comment replies with custom pagination parameters', async () => {
+    mockedGet.mockResolvedValue({ data: response } as never)
+
+    await getCommentReplies('post-1', 'comment-1', 2, 20)
+
+    expect(mockedGet).toHaveBeenCalledWith(
+      '/posts/post-1/comments/comment-1/replies',
+      {
+        params: {
+          page: 2,
+          limit: 20,
+        },
+      },
+    )
+  })
+})
+
+describe('createReply', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  const response = {
+    success: true,
+    message: 'Reply created successfully',
+    data: {
+      reply: {
+        _id: 'reply-1',
+        id: 'reply-1',
+        content: 'My reply',
+        commentCreator: {
+          _id: 'user-1',
+          name: 'Test User',
+          username: 'testuser',
+          photo: 'https://example.com/avatar.png',
+        },
+        post: 'post-1',
+        parentComment: 'comment-1',
+        likes: [],
+        createdAt: '2026-12-18T12:00:00.000Z',
+        likesCount: 0,
+        isReply: true,
+      },
+    },
+  } satisfies CreateReplyResponse
+
+  it('sends reply content and image using FormData', async () => {
+    const image = new File(['image content'], 'reply.png', {
+      type: 'image/png',
+    })
+
+    mockedPost.mockResolvedValue({ data: response } as never)
+
+    const result = await createReply('post-1', 'comment-1', {
+      content: 'My reply',
+      image,
+    })
+
+    expect(mockedPost).toHaveBeenCalledTimes(1)
+    expect(mockedPost).toHaveBeenCalledWith(
+      '/posts/post-1/comments/comment-1/replies',
+      expect.any(FormData),
+    )
+
+    const formData = mockedPost.mock.calls[0][1] as FormData
+
+    expect(formData.get('content')).toBe('My reply')
+    expect(formData.get('image')).toBe(image)
+    expect(result).toEqual(response)
+  })
+
+  it('sends reply content without an image field when no image is provided', async () => {
+    mockedPost.mockResolvedValue({ data: response } as never)
+
+    await createReply('post-1', 'comment-1', {
+      content: 'My reply',
+    })
+
+    const formData = mockedPost.mock.calls[0][1] as FormData
+
+    expect(formData.get('content')).toBe('My reply')
+    expect(formData.get('image')).toBeNull()
   })
 })
