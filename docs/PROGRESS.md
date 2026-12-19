@@ -2204,7 +2204,7 @@ Final validation:
 
 ## Day 18 — View Replies, Add Reply & Reply Image Upload
 
-**Status:** Implementation completed; final full-suite validation pending
+**Status:** Implementation completed and verified
 
 Implemented viewing replies on comments, adding text and image replies, and paginated reply loading.
 
@@ -2303,7 +2303,7 @@ Created:
   - The corresponding comments query.
   - All feed queries.
   - The corresponding Post Details query.
-- Awaits all invalidation operations using `Promise.all`.
+  - All User Posts queries.
 
 ### 4. Reply UI
 
@@ -2373,60 +2373,14 @@ The existing image schema enforces the application's client-side image validatio
 
 Added tests covering:
 
-**API Services:**
+- API services: Get Comment Replies and Create Reply.
+- Query hooks: disabled query, first-page fetching, next-page fetching, last-page detection, mutation arguments, and query invalidation.
+- RepliesList: loading, error, empty, multiple pages, Load More, and pending states.
+- AddReplyForm: validation, text-only submission, image submission, preview/removal, reset, failure preservation, invalid image type, file size limit, and pending state.
+- CommentCard: reply action, replies count, expanded state, and lazy loading.
+- ReplyCard: author information, date, content, profile photo, initials fallback, and optional image.
 
-- Get Comment Replies with default and custom pagination.
-- Create Reply with content and image.
-- Create Reply with text only.
-
-**Query Hooks:**
-
-- Disabled replies query.
-- First-page fetching.
-- Next-page fetching.
-- Last-page detection.
-- Create Reply mutation arguments.
-- Query invalidation after successful creation.
-
-**RepliesList:**
-
-- Loading state.
-- Error state and Retry.
-- Empty state.
-- Rendering replies from multiple pages.
-- Load More.
-- Disabling Load More while fetching.
-- Passing the correct IDs to the hook and form.
-
-**AddReplyForm:**
-
-- Required content validation.
-- Text-only submission.
-- Submission with an image.
-- Image preview and removal.
-- Reset after successful submission.
-- Preserving values after failure.
-- Invalid image type.
-- Image larger than 5 MB.
-- Preventing repeated submission while pending.
-
-**CommentCard:**
-
-- Reply action when no replies exist.
-- Correct replies count.
-- Opening and closing the replies section.
-- `aria-expanded` state.
-- Lazy loading: no API request before opening replies.
-
-**ReplyCard:**
-
-- Author information, date, and content.
-- Profile photo.
-- Initials fallback.
-- Attached image.
-- No image rendering when the reply has no image.
-
-### 8. Scope & Validation
+### 8. Scope & Final Validation
 
 - View Replies was implemented.
 - Add Reply with optional image was implemented.
@@ -2441,7 +2395,321 @@ Additional test results:
 - Lazy Loading test — Passed (1/1).
 - ReplyCard tests — Passed (5/5).
 
-**Final full-suite validation:** Pending rerun after the additional tests.
+**Final full-suite validation:**
+
+- `npm run test:run` — Passed (27 test files, 162/162 tests at the end of Day 18).
+- `npm run lint` — Passed.
+- `npm run build` — Passed, including TypeScript compilation.
+
+---
+
+## Day 19 — My Profile, User Profile & User Posts
+
+**Status:** Implementation completed, verified, committed, and pushed
+
+Implemented the current user's profile page, other users' profile pages, user posts, profile navigation links, and synchronization between post mutations and User Posts queries.
+
+### 1. API Verification
+
+Verified the following endpoints using the authoritative Route Posts API collection and manual Postman responses.
+
+**Get My Profile:**
+
+```http
+GET /users/profile-data
+```
+
+- Authentication: Bearer token.
+- No request body or query parameters.
+- Returns the current user inside `data.user`.
+- The tested response includes user information, profile photo, cover, account dates, and profile counts.
+- The tested response did not contain a `bio` field.
+
+**Get User Profile:**
+
+```http
+GET /users/{{userId}}/profile
+```
+
+- Authentication: Bearer token.
+- No request body or query parameters.
+- Returns the user inside `data.user`.
+- The response also includes `data.isFollowing`.
+- The tested response was for the current user's ID; a different user's complete response shape remains unverified.
+
+**Get User Posts:**
+
+```http
+GET /users/{{userId}}/posts
+```
+
+- Authentication: Bearer token.
+- No request body or query parameters are documented.
+- Returns posts inside `data.posts`.
+- Pagination metadata is available in `meta.pagination`.
+
+### 2. Important API Findings & Decisions
+
+**User Posts Pagination:**
+
+Manually tested the endpoint with:
+
+```http
+GET /users/{{userId}}/posts?page=1&limit=5
+GET /users/{{userId}}/posts?page=2
+```
+
+The API returned the same first 12 posts and unchanged pagination metadata:
+
+- `currentPage: 1`
+- `numberOfPages: 1`
+- `limit: 40`
+- `total: 12`
+
+The API did not honor the tested page and limit parameters.
+
+**Implementation decision:**
+
+- Used `useQuery` for User Posts instead of `useInfiniteQuery`.
+- Did not implement a fake Load More button.
+- Pagination can be revisited if the backend behavior is corrected and verified.
+
+**Other observations:**
+
+- My Profile and User Profile responses have different observed shapes for follower data.
+- `bio` was not present in the tested profile responses.
+- The tested invalid ID response returned an invalid user ID message.
+- A valid-format but nonexistent ID returned the message `user not found`.
+- Actual HTTP status codes for these error responses were not recorded.
+- Follow / Unfollow functionality was intentionally reserved for Day 20.
+
+### 3. TypeScript Types & API Services
+
+Created:
+
+- `src/features/profiles/types/profile.types.ts`
+- `src/features/profiles/services/profilesService.ts`
+
+Added dedicated types for:
+
+- `MyProfileUser`
+- `UserProfileUser`
+- `ProfileFollower`
+- `MyProfileResponse`
+- `UserProfileResponse`
+- `UserPostsResponse`
+
+Added services:
+
+- `getUserProfile(userId)`
+- `getUserPosts(userId)`
+
+Reused the existing `getMyProfile()` service from the authentication feature.
+
+Profile API types remain in the dedicated profiles types file rather than being defined inline in service functions.
+
+### 4. Query Keys & Hooks
+
+Created:
+
+- `src/features/profiles/queryKeys.ts`
+- `src/features/profiles/hooks/useMyProfile.ts`
+- `src/features/profiles/hooks/useUserProfile.ts`
+- `src/features/profiles/hooks/useUserPosts.ts`
+
+Query keys include the relevant `userId` for User Profile and User Posts queries.
+
+This keeps each user's cached data separate.
+
+Implemented:
+
+- `useMyProfile` using `useQuery`.
+- `useUserProfile(userId)` using `useQuery`.
+- `useUserPosts(userId)` using `useQuery`.
+
+Queries are disabled when the required user ID is unavailable.
+
+Added query key tests to verify that different user IDs produce different query keys.
+
+### 5. Profile Header & UI
+
+Created:
+
+- `ProfileHeader.tsx`
+- `ProfileHeaderSkeleton.tsx`
+
+The profile header displays:
+
+- Profile photo with fallback.
+- User name.
+- Username.
+- Followers count.
+- Following count.
+- Joined date using semantic `<time>` markup.
+
+The API did not provide a verified `bio` field, so no bio was invented or displayed.
+
+### 6. My Profile Page
+
+Updated:
+
+- `src/features/profiles/pages/ProfilePage.tsx`
+
+Implemented the `/profile` page.
+
+Features:
+
+- Loads the current user's profile.
+- Loads the current user's posts.
+- Reuses the existing `PostList` and `PostCard`.
+- Preserves existing post actions, including Edit and Delete.
+- Provides navigation to Settings for profile photo management.
+- Displays profile and posts loading states.
+- Displays errors with Retry.
+- Displays an empty state when the user has no posts.
+- Supports refreshing profile posts.
+
+### 7. User Profile Page
+
+Created:
+
+- `src/features/profiles/pages/UserProfilePage.tsx`
+
+Implemented the `/users/:userId` page.
+
+Features:
+
+- Loads the selected user's profile.
+- Loads that user's posts.
+- Reuses the existing post components.
+- Displays profile and posts loading states.
+- Displays errors with Retry.
+- Displays a Not Found state when the API response indicates `user not found`.
+- Displays an empty posts state.
+- Supports refreshing posts.
+- Redirects to `/profile` when the requested user ID belongs to the current user.
+
+### 8. Author Profile Navigation
+
+Updated:
+
+- `PostCard.tsx`
+- `CommentCard.tsx`
+- `ReplyCard.tsx`
+- `PostLikesDialog.tsx`
+
+Added real React Router links to `/users/:userId` for:
+
+- Post authors.
+- Shared post authors.
+- Comment authors.
+- Reply authors.
+- Users who liked a post.
+
+Implemented accessible link labels and keyboard focus styles while preserving existing component behavior.
+
+### 9. User Posts Cache Invalidation
+
+Updated relevant mutation hooks so changes to posts and comments are reflected in User Posts queries.
+
+The following operations invalidate the User Posts query cache:
+
+- Create Post.
+- Update Post.
+- Delete Post.
+- Like / Unlike Post.
+- Bookmark / Unbookmark Post.
+- Share Post.
+- Create Comment.
+- Update Comment.
+- Delete Comment.
+- Like / Unlike Comment.
+- Create Reply.
+
+Used the `profileQueryKeys.allUserPosts()` prefix to invalidate User Posts queries consistently.
+
+Delete Post also removes the corresponding Post Details query from the cache, preserving the existing deletion behavior.
+
+No new dependencies were introduced.
+
+### 10. Accessibility
+
+Applied and reviewed:
+
+- Semantic page headings and landmarks.
+- Profile image alt text and fallback behavior.
+- Semantic `<time>` elements.
+- Semantic post and user lists.
+- Accessible profile navigation links.
+- Visible keyboard focus styles.
+- Accessible dialog and action controls.
+- Existing skip-to-content behavior.
+
+### 11. Automated Tests
+
+Added:
+
+- `ProfilePage.test.tsx` — 4 tests.
+- `UserProfilePage.test.tsx` — 8 tests.
+- `queryKeys.test.ts` — 2 tests.
+
+Updated existing tests to support the new Router links and User Posts cache invalidation.
+
+Updated test coverage includes:
+
+- CommentCard.
+- ReplyCard.
+- CommentsList.
+- PostLikesDialog.
+- Create Reply mutation.
+- Like Comment mutation.
+
+Coverage includes:
+
+- My Profile display.
+- Profile and posts loading states.
+- Profile error and Retry.
+- Empty profile posts.
+- User Profile display.
+- User Not Found.
+- Profile error and Retry.
+- Posts error and Retry.
+- Empty User Posts.
+- Redirecting the current user to `/profile`.
+- Query key separation by user ID.
+- Router context for components containing profile links.
+- User Posts cache invalidation after relevant mutations.
+
+### 12. Final Validation
+
+Final validation at the end of Day 19:
+
+- `npm run test:run` — Passed (30 test files, 176/176 tests).
+- `npm run lint` — Passed.
+- `npm run build` — Passed, including TypeScript compilation.
+- `git diff --cached --check` — Passed before commit.
+
+**Build note:** The generated JavaScript chunk is approximately `640.91 kB` after minification (`188.90 kB` gzip), exceeding Vite's default 500 kB warning threshold. The production build succeeds. Bundle optimization and code splitting remain deferred.
+
+### 13. Git & Delivery
+
+Committed and pushed successfully.
+
+```text
+f22cf79 feat(profiles): add my profile and user profile pages
+```
+
+- Branch: `main`
+- Remote: `origin/main`
+- Push completed successfully.
+
+The following local ZIP and TXT files remain untracked and were intentionally excluded from the commit:
+
+- `day16-auth-files.txt`
+- `day16-files.txt`
+- `social-app-day10-final.zip`
+- `social-app-review.zip`
+- `social-app.zip`
 
 ---
 
@@ -2452,7 +2720,9 @@ The following items are intentionally postponed:
 - Bundle optimization and code splitting.
 - Any refresh-token implementation unless supported by the API documentation.
 - Notifications functionality.
-- Actual feature implementation for the placeholder pages.
+- Follow / Unfollow functionality — planned for Day 20, pending API verification.
+- User Posts pagination — pending verified backend pagination behavior.
+- Bio display — pending a confirmed API field.
 - Reply editing, deletion, and Like functionality, pending verified API endpoints.
 - Viewing users who liked a comment, unless a verified API endpoint becomes available.
 - Native Web Share API integration (`navigator.share`), if needed in the future.
@@ -2465,7 +2735,7 @@ The following items are intentionally postponed:
 - Roll back cache changes if the mutation fails.
 - Add dedicated tests for optimistic behavior, successful mutations, and rollback.
 
-**Important:** Optimistic Like / Unlike is optional future work, not a requirement of the completed Day 14 review. The current implementation updates the Post Details cache after a successful API response and invalidates relevant queries.
+**Important:** Optimistic Like / Unlike is optional future work. The current implementation updates relevant query data after successful API responses and invalidates the required queries.
 
 ---
 
@@ -2478,7 +2748,8 @@ The following improvements were identified during the project review. They are r
 - Add remaining Like edge-case tests: rapid Like / Unlike interactions, API failure scenarios, and non-negative likes count.
 - Expand Share and Likes Dialog tests: empty states, clipboard fallback/failure, invalid links, and loading/error states.
 - Expand Bookmark tests: empty pages, pagination failures, Bookmark-to-Saved navigation, unbookmark removal, and preserving existing data during loading or errors.
-- Add dedicated tests for mutation hooks, including query invalidation behavior for comment updates and deletions.
+- Continue reviewing mutation hook tests whenever new mutation behavior is introduced.
+- Add manual testing with a different user account for User Profile.
 
 ### P2 — Maintainability & Consistency
 
@@ -2489,6 +2760,7 @@ The following improvements were identified during the project review. They are r
 - Reduce component responsibilities where appropriate.
 - Standardize query keys.
 - Review accessibility: labels, pressed states, dialog semantics, and keyboard navigation.
+- Revisit User Posts pagination if the API starts honoring pagination parameters.
 
 **Note:** These items are deferred and should be addressed individually when needed.
 
@@ -2496,53 +2768,45 @@ The following improvements were identified during the project review. They are r
 
 ## 6. Current Project Status
 
-| Day    | Description                                                   | Status                                             |
-| ------ | ------------------------------------------------------------- | -------------------------------------------------- |
-| Day 0  | Project Audit & Planning                                      | Completed                                          |
-| Day 1  | Project Foundation & Authentication Setup                     | Completed                                          |
-| Day 2  | Session Restoration, Protected Routes & Axios Interceptors    | Completed                                          |
-| Day 3  | App Layout, Navigation & Theme Management                     | Completed                                          |
-| Day 4  | Change Password, Profile Photo Upload, Settings & Auth Review | Completed                                          |
-| Day 5  | Home Feed & Posts Listing                                     | Completed                                          |
-| Day 6  | Pagination, Feed Tabs, Refresh & Image Filter                 | Completed                                          |
-| Day 7  | Frontend Search, Sorting & URL State                          | Completed                                          |
-| Day 8  | Create Post, Image Upload & Preview                           | Completed                                          |
-| Day 9  | Edit Post, Delete Post & Confirmation Dialogs                 | Completed                                          |
-| Day 10 | Post Details Page                                             | Completed                                          |
-| Day 11 | Like & Unlike Posts                                           | Completed                                          |
-| Day 12 | View Post Likes & Share Post                                  | Completed                                          |
-| Day 13 | Bookmarks & Saved Posts                                       | Completed                                          |
-| Day 14 | Buffer — Like & Bookmark Review                               | Completed                                          |
-| Day 15 | View Comments, Add Comment & Pagination                       | Completed                                          |
-| Day 16 | Edit Comment & Delete Comment                                 | Completed                                          |
-| Day 17 | Like & Unlike Comment                                         | Completed                                          |
-| Day 18 | View Replies, Add Reply & Reply Image Upload                  | Implementation completed; final validation pending |
+| Day | Description | Status |
+|---|---|---|
+| Day 0 | Project Audit & Planning | Completed |
+| Day 1 | Project Foundation & Authentication Setup | Completed |
+| Day 2 | Session Restoration, Protected Routes & Axios Interceptors | Completed |
+| Day 3 | App Layout, Navigation & Theme Management | Completed |
+| Day 4 | Change Password, Profile Photo Upload, Settings & Auth Review | Completed |
+| Day 5 | Home Feed & Posts Listing | Completed |
+| Day 6 | Pagination, Feed Tabs, Refresh & Image Filter | Completed |
+| Day 7 | Frontend Search, Sorting & URL State | Completed |
+| Day 8 | Create Post, Image Upload & Preview | Completed |
+| Day 9 | Edit Post, Delete Post & Confirmation Dialogs | Completed |
+| Day 10 | Post Details Page | Completed |
+| Day 11 | Like & Unlike Posts | Completed |
+| Day 12 | View Post Likes & Share Post | Completed |
+| Day 13 | Bookmarks & Saved Posts | Completed |
+| Day 14 | Buffer — Like & Bookmark Review | Completed |
+| Day 15 | View Comments, Add Comment & Pagination | Completed |
+| Day 16 | Edit Comment & Delete Comment | Completed |
+| Day 17 | Like & Unlike Comment | Completed |
+| Day 18 | View Replies, Add Reply & Reply Image Upload | Completed |
+| Day 19 | My Profile, User Profile & User Posts | Completed |
 
-**Latest milestone:** Day 18 — View Replies, Add Reply & Reply Image Upload.
+**Latest milestone:** Day 19 — My Profile, User Profile & User Posts.
 
-**Project status:** Days 0–18 implementation completed. Final Day 18 full-suite validation is pending. Reply editing, deletion, and Like remain deferred pending verified API endpoints. Optimistic Like / Unlike remains optional and deferred.
+**Project status:** Days 0–19 are completed, verified, committed, and pushed. Follow / Unfollow is planned for Day 20 and must begin with API verification using the authoritative Postman collection and tested responses.
 
-**Latest confirmed validation before the additional Day 18 tests:**
+**Latest confirmed validation:**
 
-- Full test suite: 156/156 tests passed across 25 test files.
+- Full test suite: 176/176 tests passed across 30 test files.
 - `npm run lint` — Passed.
 - `npm run build` — Passed, including TypeScript compilation.
+- Day 19 commit `f22cf79` — Pushed successfully to `origin/main`.
 
-**Latest additional test results:**
+**Important remaining API limitations:**
 
-- Lazy Loading: 1/1 passed.
-- ReplyCard: 5/5 passed.
+- User Posts pagination parameters were tested but ignored by the API; the current implementation uses `useQuery`.
+- The complete User Profile response for a different user has not yet been manually verified.
+- No `bio` field was present in the tested profile responses.
+- Follow / Unfollow has not been implemented and is reserved for Day 20.
 
-**Latest API verification:**
-
-- Get Post Comments (`GET /posts/{{postId}}/comments`) returns comments with pagination metadata and a `likes` array.
-- Create Comment (`POST /posts/{{postId}}/comments`) supports required text content and an optional image.
-- Update Comment (`PUT /posts/{{postId}}/comments/{{commentId}}`) supports content updates and optional image replacement.
-- Existing comment images remain unchanged when updating content without sending a new image.
-- Delete Comment (`DELETE /posts/{{postId}}/comments/{{commentId}}`) removes the comment successfully.
-- Like / Unlike Comment (`PUT /posts/{{postId}}/comments/{{commentId}}/like`) toggles the Like state using the same endpoint.
-- Comment Like state is derived from the current user's ID in the comment's `likes` array.
-- Liking the user's own comment was successfully verified.
-- Get Comment Replies (`GET /posts/{{postId}}/comments/{{commentId}}/replies`) returns replies with pagination metadata.
-- Create Reply (`POST /posts/{{postId}}/comments/{{commentId}}/replies`) supports content and optional image through multipart form data.
-- Comment creation, editing, deletion, Like / Unlike, and Reply creation were manually verified through Postman.
+**API source rule:** Continue using only the authoritative `Route Academy - Route Posts API` Postman collection and user-tested Postman responses. Do not invent undocumented endpoints, parameters, request bodies, response shapes, pagination behavior, or authorization behavior.
