@@ -1,12 +1,14 @@
 import { fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'sonner'
 
 import CommentCard from '@/features/posts/components/CommentCard'
 import { useDeleteComment } from '@/features/posts/hooks/useDeleteComment'
 import { useLikeComment } from '@/features/posts/hooks/useLikeComment'
-import type { PostComment } from '@/features/posts/types/post.types'
 import { useGetCommentReplies } from '@/features/posts/hooks/useGetCommentReplies'
+import type { PostComment } from '@/features/posts/types/post.types'
+
 vi.mock('@/features/posts/hooks/useDeleteComment', () => ({
   useDeleteComment: vi.fn(),
 }))
@@ -76,9 +78,11 @@ vi.mock('@/features/posts/components/RepliesList', () => ({
     </div>
   ),
 }))
+
 vi.mock('@/features/posts/hooks/useGetCommentReplies', () => ({
   useGetCommentReplies: vi.fn(),
 }))
+
 const mockedUseDeleteComment = vi.mocked(useDeleteComment)
 const mockedUseLikeComment = vi.mocked(useLikeComment)
 const mockedUseGetCommentReplies = vi.mocked(useGetCommentReplies)
@@ -100,6 +104,18 @@ const testComment = {
   repliesCount: 0,
 } satisfies PostComment
 
+function renderCommentCard(props: {
+  comment: PostComment
+  postId: string
+  currentUserId?: string
+}) {
+  return render(
+    <MemoryRouter>
+      <CommentCard {...props} />
+    </MemoryRouter>,
+  )
+}
+
 describe('CommentCard', () => {
   const deleteMutateMock = vi.fn()
   const likeMutateMock = vi.fn()
@@ -119,6 +135,7 @@ describe('CommentCard', () => {
       mutate: likeMutateMock,
       isPending: false,
     } as unknown as ReturnType<typeof useLikeComment>)
+
     mockedUseGetCommentReplies.mockReturnValue({
       data: undefined,
       isPending: true,
@@ -131,13 +148,11 @@ describe('CommentCard', () => {
   })
 
   it('shows comment actions when the current user is the comment owner', () => {
-    render(
-      <CommentCard
-        comment={testComment}
-        postId="post-1"
-        currentUserId="user-1"
-      />,
-    )
+    renderCommentCard({
+      comment: testComment,
+      postId: 'post-1',
+      currentUserId: 'user-1',
+    })
 
     expect(
       screen.getByRole('button', { name: 'comment actions' }),
@@ -145,13 +160,11 @@ describe('CommentCard', () => {
   })
 
   it('does not show comment actions when the current user is not the owner', () => {
-    render(
-      <CommentCard
-        comment={testComment}
-        postId="post-1"
-        currentUserId="user-2"
-      />,
-    )
+    renderCommentCard({
+      comment: testComment,
+      postId: 'post-1',
+      currentUserId: 'user-2',
+    })
 
     expect(
       screen.queryByRole('button', { name: 'comment actions' }),
@@ -159,7 +172,10 @@ describe('CommentCard', () => {
   })
 
   it('does not show comment actions when currentUserId is missing', () => {
-    render(<CommentCard comment={testComment} postId="post-1" />)
+    renderCommentCard({
+      comment: testComment,
+      postId: 'post-1',
+    })
 
     expect(
       screen.queryByRole('button', { name: 'comment actions' }),
@@ -167,13 +183,11 @@ describe('CommentCard', () => {
   })
 
   it('shows Like and zero likes when the current user has not liked the comment', () => {
-    render(
-      <CommentCard
-        comment={testComment}
-        postId="post-1"
-        currentUserId="user-2"
-      />,
-    )
+    renderCommentCard({
+      comment: testComment,
+      postId: 'post-1',
+      currentUserId: 'user-2',
+    })
 
     expect(screen.getByRole('button', { name: 'Like' })).toHaveAttribute(
       'aria-pressed',
@@ -189,13 +203,11 @@ describe('CommentCard', () => {
       likes: ['user-2'],
     }
 
-    render(
-      <CommentCard
-        comment={likedComment}
-        postId="post-1"
-        currentUserId="user-2"
-      />,
-    )
+    renderCommentCard({
+      comment: likedComment,
+      postId: 'post-1',
+      currentUserId: 'user-2',
+    })
 
     expect(screen.getByRole('button', { name: 'Unlike' })).toHaveAttribute(
       'aria-pressed',
@@ -206,13 +218,11 @@ describe('CommentCard', () => {
   })
 
   it('calls the like mutation with the correct post and comment IDs', () => {
-    render(
-      <CommentCard
-        comment={testComment}
-        postId="post-1"
-        currentUserId="user-2"
-      />,
-    )
+    renderCommentCard({
+      comment: testComment,
+      postId: 'post-1',
+      currentUserId: 'user-2',
+    })
 
     fireEvent.click(screen.getByRole('button', { name: 'Like' }))
 
@@ -233,13 +243,11 @@ describe('CommentCard', () => {
       isPending: true,
     } as unknown as ReturnType<typeof useLikeComment>)
 
-    render(
-      <CommentCard
-        comment={testComment}
-        postId="post-1"
-        currentUserId="user-2"
-      />,
-    )
+    renderCommentCard({
+      comment: testComment,
+      postId: 'post-1',
+      currentUserId: 'user-2',
+    })
 
     const likeButton = screen.getByRole('button', { name: 'Updating...' })
 
@@ -248,7 +256,10 @@ describe('CommentCard', () => {
   })
 
   it('disables the like button when currentUserId is missing', () => {
-    render(<CommentCard comment={testComment} postId="post-1" />)
+    renderCommentCard({
+      comment: testComment,
+      postId: 'post-1',
+    })
 
     expect(screen.getByRole('button', { name: 'Like' })).toBeDisabled()
   })
@@ -258,13 +269,11 @@ describe('CommentCard', () => {
       options?.onError?.(new Error('Like failed'))
     })
 
-    render(
-      <CommentCard
-        comment={testComment}
-        postId="post-1"
-        currentUserId="user-2"
-      />,
-    )
+    renderCommentCard({
+      comment: testComment,
+      postId: 'post-1',
+      currentUserId: 'user-2',
+    })
 
     fireEvent.click(screen.getByRole('button', { name: 'Like' }))
 
@@ -274,13 +283,11 @@ describe('CommentCard', () => {
   })
 
   it('does not delete the comment when cancelling the confirmation dialog', () => {
-    render(
-      <CommentCard
-        comment={testComment}
-        postId="post-1"
-        currentUserId="user-1"
-      />,
-    )
+    renderCommentCard({
+      comment: testComment,
+      postId: 'post-1',
+      currentUserId: 'user-1',
+    })
 
     fireEvent.click(
       screen.getByRole('button', { name: 'Delete comment action' }),
@@ -295,13 +302,11 @@ describe('CommentCard', () => {
   })
 
   it('deletes the comment after confirming the dialog', () => {
-    render(
-      <CommentCard
-        comment={testComment}
-        postId="post-1"
-        currentUserId="user-1"
-      />,
-    )
+    renderCommentCard({
+      comment: testComment,
+      postId: 'post-1',
+      currentUserId: 'user-1',
+    })
 
     fireEvent.click(
       screen.getByRole('button', { name: 'Delete comment action' }),
@@ -326,13 +331,11 @@ describe('CommentCard', () => {
       options?.onSuccess?.()
     })
 
-    render(
-      <CommentCard
-        comment={testComment}
-        postId="post-1"
-        currentUserId="user-1"
-      />,
-    )
+    renderCommentCard({
+      comment: testComment,
+      postId: 'post-1',
+      currentUserId: 'user-1',
+    })
 
     fireEvent.click(
       screen.getByRole('button', { name: 'Delete comment action' }),
@@ -352,13 +355,11 @@ describe('CommentCard', () => {
       options?.onError?.(new Error('Delete failed'))
     })
 
-    render(
-      <CommentCard
-        comment={testComment}
-        postId="post-1"
-        currentUserId="user-1"
-      />,
-    )
+    renderCommentCard({
+      comment: testComment,
+      postId: 'post-1',
+      currentUserId: 'user-1',
+    })
 
     fireEvent.click(
       screen.getByRole('button', { name: 'Delete comment action' }),
@@ -372,14 +373,13 @@ describe('CommentCard', () => {
 
     expect(screen.getByRole('alertdialog')).toBeInTheDocument()
   })
+
   it('shows the Reply button when the comment has no replies', () => {
-    render(
-      <CommentCard
-        comment={testComment}
-        postId="post-1"
-        currentUserId="user-2"
-      />,
-    )
+    renderCommentCard({
+      comment: testComment,
+      postId: 'post-1',
+      currentUserId: 'user-2',
+    })
 
     expect(screen.getByRole('button', { name: 'Reply' })).toHaveAttribute(
       'aria-expanded',
@@ -395,13 +395,11 @@ describe('CommentCard', () => {
       repliesCount: 3,
     }
 
-    render(
-      <CommentCard
-        comment={commentWithReplies}
-        postId="post-1"
-        currentUserId="user-2"
-      />,
-    )
+    renderCommentCard({
+      comment: commentWithReplies,
+      postId: 'post-1',
+      currentUserId: 'user-2',
+    })
 
     expect(
       screen.getByRole('button', { name: 'View Replies (3)' }),
@@ -409,13 +407,11 @@ describe('CommentCard', () => {
   })
 
   it('opens and closes the replies list when clicking the Reply button', () => {
-    render(
-      <CommentCard
-        comment={testComment}
-        postId="post-1"
-        currentUserId="user-2"
-      />,
-    )
+    renderCommentCard({
+      comment: testComment,
+      postId: 'post-1',
+      currentUserId: 'user-2',
+    })
 
     fireEvent.click(screen.getByRole('button', { name: 'Reply' }))
 

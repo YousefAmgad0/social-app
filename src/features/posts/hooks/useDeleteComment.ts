@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
-import { deleteComment } from '@/features/posts/services/postsService'
 import { postsQueryKeys } from '@/features/posts/queryKeys'
+import { deleteComment } from '@/features/posts/services/postsService'
+import { profileQueryKeys } from '@/features/profiles/queryKeys'
 
 interface DeleteCommentVariables {
   postId: string
@@ -25,6 +26,9 @@ export function useDeleteComment() {
         }),
         queryClient.invalidateQueries({
           queryKey: postsQueryKeys.detail(postId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: profileQueryKeys.allUserPosts(),
         }),
       ])
     },

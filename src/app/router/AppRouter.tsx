@@ -17,6 +17,7 @@ import ProtectedRoute from '@/features/auth/components/ProtectedRoute'
 import GuestRoute from '@/features/auth/components/GuestRoute'
 import ChangePasswordPage from '@/features/auth/pages/ChangePasswordPage'
 import PostDetailsPage from '@/features/posts/pages/PostDetailsPage'
+import UserProfilePage from '@/features/profiles/pages/UserProfilePage'
 
 function AppRouter() {
   return (
@@ -28,6 +29,7 @@ function AppRouter() {
           <Route path="/explore" element={<ExplorePage />} />
           <Route path="/saved" element={<SavedPostsPage />} />
           <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/users/:userId" element={<UserProfilePage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route
             path="/settings/change-password"

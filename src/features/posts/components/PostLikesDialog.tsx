@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from 'react'
 import type { RefObject } from 'react'
+import { Link } from 'react-router-dom'
 
 import { useGetPostLikes } from '@/features/posts/hooks/useGetPostLikes'
 
@@ -73,7 +74,7 @@ function PostLikesDialog({
           type="button"
           onClick={() => dialogRef.current?.close()}
           aria-label="Close likes dialog"
-          className="rounded-lg px-3 py-1 text-sm text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-white"
+          className="rounded-lg px-3 py-1 text-sm text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-white"
         >
           Close
         </button>
@@ -95,7 +96,7 @@ function PostLikesDialog({
             <button
               type="button"
               onClick={() => refetch()}
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700"
+              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
             >
               Retry
             </button>
@@ -108,25 +109,38 @@ function PostLikesDialog({
           </p>
         )}
 
-        {users.map((user) => (
-          <div key={user._id} className="flex items-center gap-3">
-            <img
-              src={user.photo}
-              alt={`${user.name}'s profile`}
-              className="h-11 w-11 shrink-0 rounded-full object-cover"
-            />
+        {users.length > 0 && (
+          <ul aria-label="People who liked this post" className="space-y-3">
+            {users.map((user) => (
+              <li key={user._id} className="flex items-center gap-3">
+                <Link
+                  to={`/users/${user._id}`}
+                  aria-label={`View ${user.name}'s profile`}
+                  className="shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                >
+                  <img
+                    src={user.photo}
+                    alt={`${user.name}'s profile`}
+                    className="h-11 w-11 rounded-full object-cover"
+                  />
+                </Link>
 
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
-                {user.name}
-              </p>
+                <div className="min-w-0">
+                  <Link
+                    to={`/users/${user._id}`}
+                    className="block truncate text-sm font-semibold text-slate-900 hover:text-indigo-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 dark:text-slate-100"
+                  >
+                    {user.name}
+                  </Link>
 
-              <p className="truncate text-sm text-slate-500 dark:text-slate-400">
-                @{user.username}
-              </p>
-            </div>
-          </div>
-        ))}
+                  <p className="truncate text-sm text-slate-500 dark:text-slate-400">
+                    @{user.username}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
 
         {isFetchNextPageError && (
           <p className="text-center text-sm text-red-600 dark:text-red-400">
@@ -139,7 +153,7 @@ function PostLikesDialog({
             type="button"
             onClick={() => fetchNextPage()}
             disabled={isFetchingNextPage}
-            className="w-full rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-indigo-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-600 dark:text-indigo-400 dark:hover:bg-slate-700"
+            className="w-full rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-indigo-600 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-600 dark:text-indigo-400 dark:hover:bg-slate-700"
           >
             {isFetchingNextPage
               ? 'Loading...'

@@ -8,6 +8,7 @@ import RepliesList from '@/features/posts/components/RepliesList'
 import { useDeleteComment } from '@/features/posts/hooks/useDeleteComment'
 import { useLikeComment } from '@/features/posts/hooks/useLikeComment'
 import type { PostComment } from '@/features/posts/types/post.types'
+import { Link } from 'react-router-dom'
 
 interface CommentCardProps {
   comment: PostComment
@@ -94,25 +95,34 @@ function CommentCard({ comment, postId, currentUserId }: CommentCardProps) {
     <>
       <article className="rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-800">
         <header className="flex items-center gap-3">
-          {author.photo ? (
-            <img
-              src={author.photo}
-              alt={`${author.name}'s profile`}
-              className="h-9 w-9 shrink-0 rounded-full object-cover"
-            />
-          ) : (
-            <div
-              aria-label={`${author.name}'s initials`}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-sm font-semibold text-indigo-700 dark:bg-indigo-900 dark:text-indigo-200"
-            >
-              {getInitials(author.name)}
-            </div>
-          )}
+          <Link
+            to={`/users/${author._id}`}
+            aria-label={`View ${author.name}'s profile`}
+            className="shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+          >
+            {author.photo ? (
+              <img
+                src={author.photo}
+                alt={`${author.name}'s profile`}
+                className="h-9 w-9 rounded-full object-cover"
+              />
+            ) : (
+              <div
+                aria-hidden="true"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-100 text-sm font-semibold text-indigo-700 dark:bg-indigo-900 dark:text-indigo-200"
+              >
+                {getInitials(author.name)}
+              </div>
+            )}
+          </Link>
 
           <div className="min-w-0 flex-1">
-            <h3 className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
+            <Link
+              to={`/users/${author._id}`}
+              className="block truncate text-sm font-semibold text-slate-900 hover:text-indigo-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 dark:text-slate-100"
+            >
               {author.name}
-            </h3>
+            </Link>
 
             <p className="truncate text-xs text-slate-500 dark:text-slate-400">
               @{author.username}

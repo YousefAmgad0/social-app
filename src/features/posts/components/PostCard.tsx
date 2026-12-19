@@ -11,9 +11,9 @@ import SharePostDialog, {
 } from '@/features/posts/components/SharePostDialog'
 import { useDeletePost } from '@/features/posts/hooks/useDeletePost'
 import { useLikePost } from '@/features/posts/hooks/useLikePost'
+import { useBookmarkPost } from '@/features/posts/hooks/useBookmarkPost'
 import { copyToClipboard } from '@/shared/lib/copyToClipboard'
 import type { Post } from '@/features/posts/types/post.types'
-import { useBookmarkPost } from '../hooks/useBookmarkPost'
 
 interface PostCardProps {
   post: Post
@@ -121,25 +121,34 @@ function PostCard({ post, currentUserId, onPostDeleted }: PostCardProps) {
     <>
       <article className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800 sm:p-5">
         <header className="flex items-center gap-3">
-          {post.user.photo ? (
-            <img
-              src={post.user.photo}
-              alt={`${post.user.name}'s profile`}
-              className="h-11 w-11 shrink-0 rounded-full object-cover"
-            />
-          ) : (
-            <div
-              aria-label={`${post.user.name}'s initials`}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-indigo-100 font-semibold text-indigo-700 dark:bg-indigo-900 dark:text-indigo-200"
-            >
-              {getInitials(post.user.name)}
-            </div>
-          )}
+          <Link
+            to={`/users/${post.user._id}`}
+            aria-label={`View ${post.user.name}'s profile`}
+            className="shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+          >
+            {post.user.photo ? (
+              <img
+                src={post.user.photo}
+                alt={`${post.user.name}'s profile`}
+                className="h-11 w-11 rounded-full object-cover"
+              />
+            ) : (
+              <div
+                aria-hidden="true"
+                className="flex h-11 w-11 items-center justify-center rounded-full bg-indigo-100 font-semibold text-indigo-700 dark:bg-indigo-900 dark:text-indigo-200"
+              >
+                {getInitials(post.user.name)}
+              </div>
+            )}
+          </Link>
 
           <div className="min-w-0 flex-1">
-            <h2 className="truncate font-semibold text-slate-900 dark:text-slate-100">
+            <Link
+              to={`/users/${post.user._id}`}
+              className="block truncate font-semibold text-slate-900 hover:text-indigo-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 dark:text-slate-100"
+            >
               {post.user.name}
-            </h2>
+            </Link>
 
             <p className="truncate text-sm text-slate-500 dark:text-slate-400">
               @{post.user.username}
@@ -176,25 +185,34 @@ function PostCard({ post, currentUserId, onPostDeleted }: PostCardProps) {
             className="mt-4 overflow-hidden rounded-lg border border-slate-200 dark:border-slate-600"
           >
             <div className="flex items-center gap-3 p-3">
-              {post.sharedPost.user.photo ? (
-                <img
-                  src={post.sharedPost.user.photo}
-                  alt={`${post.sharedPost.user.name}'s profile`}
-                  className="h-9 w-9 shrink-0 rounded-full object-cover"
-                />
-              ) : (
-                <div
-                  aria-label={`${post.sharedPost.user.name}'s initials`}
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-sm font-semibold text-indigo-700 dark:bg-indigo-900 dark:text-indigo-200"
-                >
-                  {getInitials(post.sharedPost.user.name)}
-                </div>
-              )}
+              <Link
+                to={`/users/${post.sharedPost.user._id}`}
+                aria-label={`View ${post.sharedPost.user.name}'s profile`}
+                className="shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+              >
+                {post.sharedPost.user.photo ? (
+                  <img
+                    src={post.sharedPost.user.photo}
+                    alt={`${post.sharedPost.user.name}'s profile`}
+                    className="h-9 w-9 rounded-full object-cover"
+                  />
+                ) : (
+                  <div
+                    aria-hidden="true"
+                    className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-100 text-sm font-semibold text-indigo-700 dark:bg-indigo-900 dark:text-indigo-200"
+                  >
+                    {getInitials(post.sharedPost.user.name)}
+                  </div>
+                )}
+              </Link>
 
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
+                <Link
+                  to={`/users/${post.sharedPost.user._id}`}
+                  className="block truncate text-sm font-semibold text-slate-900 hover:text-indigo-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 dark:text-slate-100"
+                >
                   {post.sharedPost.user.name}
-                </p>
+                </Link>
 
                 <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                   @{post.sharedPost.user.username}

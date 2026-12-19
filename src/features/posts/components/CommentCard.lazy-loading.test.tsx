@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import CommentCard from '@/features/posts/components/CommentCard'
@@ -74,9 +75,11 @@ function renderCommentCard() {
   })
 
   return render(
-    <QueryClientProvider client={queryClient}>
-      <CommentCard comment={testComment} postId="post-1" />
-    </QueryClientProvider>,
+    <MemoryRouter>
+      <QueryClientProvider client={queryClient}>
+        <CommentCard comment={testComment} postId="post-1" />
+      </QueryClientProvider>
+    </MemoryRouter>,
   )
 }
 

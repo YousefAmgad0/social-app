@@ -1,4 +1,5 @@
 import type { Reply } from '@/features/posts/types/post.types'
+import { Link } from 'react-router-dom'
 
 interface ReplyCardProps {
   reply: Reply
@@ -32,25 +33,34 @@ function ReplyCard({ reply }: ReplyCardProps) {
   return (
     <article className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-900">
       <header className="flex items-center gap-3">
-        {author.photo ? (
-          <img
-            src={author.photo}
-            alt={`${author.name}'s profile`}
-            className="h-8 w-8 shrink-0 rounded-full object-cover"
-          />
-        ) : (
-          <div
-            aria-label={`${author.name}'s initials`}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-semibold text-indigo-700 dark:bg-indigo-900 dark:text-indigo-200"
-          >
-            {getInitials(author.name)}
-          </div>
-        )}
+        <Link
+          to={`/users/${author._id}`}
+          aria-label={`View ${author.name}'s profile`}
+          className="shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+        >
+          {author.photo ? (
+            <img
+              src={author.photo}
+              alt={`${author.name}'s profile`}
+              className="h-8 w-8 rounded-full object-cover"
+            />
+          ) : (
+            <div
+              aria-hidden="true"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-100 text-xs font-semibold text-indigo-700 dark:bg-indigo-900 dark:text-indigo-200"
+            >
+              {getInitials(author.name)}
+            </div>
+          )}
+        </Link>
 
         <div className="min-w-0 flex-1">
-          <h4 className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
+          <Link
+            to={`/users/${author._id}`}
+            className="block truncate text-sm font-semibold text-slate-900 hover:text-indigo-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 dark:text-slate-100"
+          >
             {author.name}
-          </h4>
+          </Link>
 
           <p className="truncate text-xs text-slate-500 dark:text-slate-400">
             @{author.username}

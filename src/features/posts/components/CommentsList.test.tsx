@@ -1,6 +1,6 @@
-
 import { fireEvent, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import CommentsList from '@/features/posts/components/CommentsList'
@@ -56,9 +56,11 @@ function renderCommentsList() {
   })
 
   return render(
-    <QueryClientProvider client={queryClient}>
-      <CommentsList postId="post-1" />
-    </QueryClientProvider>,
+    <MemoryRouter>
+      <QueryClientProvider client={queryClient}>
+        <CommentsList postId="post-1" />
+      </QueryClientProvider>
+    </MemoryRouter>,
   )
 }
 
@@ -67,9 +69,7 @@ describe('CommentsList', () => {
     vi.clearAllMocks()
 
     mockedUseGetPostComments.mockReturnValue(
-      createMockResult() as unknown as ReturnType<
-        typeof useGetPostComments
-      >,
+      createMockResult() as unknown as ReturnType<typeof useGetPostComments>,
     )
   })
 
@@ -124,9 +124,7 @@ describe('CommentsList', () => {
 
     renderCommentsList()
 
-    expect(
-      screen.getByText('This is my first comment'),
-    ).toBeInTheDocument()
+    expect(screen.getByText('This is my first comment')).toBeInTheDocument()
 
     expect(screen.getByText('John Doe')).toBeInTheDocument()
   })
@@ -167,9 +165,7 @@ describe('CommentsList', () => {
 
     renderCommentsList()
 
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Load more comments' }),
-    )
+    fireEvent.click(screen.getByRole('button', { name: 'Load more comments' }))
 
     expect(fetchNextPageMock).toHaveBeenCalledTimes(1)
   })
@@ -193,8 +189,6 @@ describe('CommentsList', () => {
 
     renderCommentsList()
 
-    expect(
-      screen.getByRole('button', { name: 'Loading...' }),
-    ).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Loading...' })).toBeDisabled()
   })
 })

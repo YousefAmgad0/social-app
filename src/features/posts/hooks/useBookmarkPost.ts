@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
-import { bookmarkPost } from '@/features/posts/services/postsService'
 import { postsQueryKeys } from '@/features/posts/queryKeys'
+import { bookmarkPost } from '@/features/posts/services/postsService'
+import { profileQueryKeys } from '@/features/profiles/queryKeys'
 
 export function useBookmarkPost() {
   const queryClient = useQueryClient()
@@ -9,10 +10,10 @@ export function useBookmarkPost() {
   return useMutation({
     mutationFn: (postId: string) => bookmarkPost(postId),
 
-    onSuccess: (_response, postId) => {
-      return Promise.all([
+    onSuccess: async (_response, postId) => {
+      await Promise.all([
         queryClient.invalidateQueries({
-          queryKey: [...postsQueryKeys.all, 'feed'],
+          queryKey: postsQueryKeys.allFeeds(),
         }),
 
         queryClient.invalidateQueries({
@@ -21,6 +22,10 @@ export function useBookmarkPost() {
 
         queryClient.invalidateQueries({
           queryKey: postsQueryKeys.bookmarks(),
+        }),
+
+        queryClient.invalidateQueries({
+          queryKey: profileQueryKeys.allUserPosts(),
         }),
       ])
     },

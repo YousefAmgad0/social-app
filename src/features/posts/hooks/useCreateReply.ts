@@ -1,8 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
+import { postsQueryKeys } from '@/features/posts/queryKeys'
+import { profileQueryKeys } from '@/features/profiles/queryKeys'
 import { createReply } from '@/features/posts/services/postsService'
 import type { CreateReplyInput } from '@/features/posts/types/post.types'
-import { postsQueryKeys } from '@/features/posts/queryKeys'
 
 interface CreateReplyVariables {
   postId: string
@@ -25,17 +26,17 @@ export function useCreateReply() {
             variables.commentId,
           ),
         }),
-
         queryClient.invalidateQueries({
           queryKey: postsQueryKeys.comments(variables.postId),
         }),
-
         queryClient.invalidateQueries({
           queryKey: postsQueryKeys.allFeeds(),
         }),
-
         queryClient.invalidateQueries({
           queryKey: postsQueryKeys.detail(variables.postId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: profileQueryKeys.allUserPosts(),
         }),
       ])
     },

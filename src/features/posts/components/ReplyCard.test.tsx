@@ -1,5 +1,5 @@
-
 import { render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 
 import ReplyCard from '@/features/posts/components/ReplyCard'
@@ -23,11 +23,20 @@ const testReply = {
   isReply: true,
 } satisfies Reply
 
+function renderReplyCard(reply: Reply) {
+  return render(
+    <MemoryRouter>
+      <ReplyCard reply={reply} />
+    </MemoryRouter>,
+  )
+}
+
 describe('ReplyCard', () => {
   it('displays the reply author, username, date, and content', () => {
-    render(<ReplyCard reply={testReply} />)
+    renderReplyCard(testReply)
 
-    expect(screen.getByRole('heading', { name: 'John Doe' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'John Doe' })).toBeInTheDocument()
+
     expect(screen.getByText('@johndoe')).toBeInTheDocument()
     expect(screen.getByText('This is a test reply')).toBeInTheDocument()
 
@@ -38,7 +47,7 @@ describe('ReplyCard', () => {
   })
 
   it('displays the author profile photo when available', () => {
-    render(<ReplyCard reply={testReply} />)
+    renderReplyCard(testReply)
 
     expect(screen.getByAltText("John Doe's profile")).toHaveAttribute(
       'src',
@@ -55,9 +64,9 @@ describe('ReplyCard', () => {
       },
     }
 
-    render(<ReplyCard reply={replyWithoutPhoto} />)
+    renderReplyCard(replyWithoutPhoto)
 
-    expect(screen.getByLabelText("John Doe's initials")).toHaveTextContent('JD')
+    expect(screen.getByText('JD')).toBeInTheDocument()
   })
 
   it('displays the attached image when available', () => {
@@ -66,7 +75,7 @@ describe('ReplyCard', () => {
       image: 'https://example.com/reply.jpg',
     }
 
-    render(<ReplyCard reply={replyWithImage} />)
+    renderReplyCard(replyWithImage)
 
     expect(screen.getByAltText('Image attached by John Doe')).toHaveAttribute(
       'src',
@@ -75,7 +84,7 @@ describe('ReplyCard', () => {
   })
 
   it('does not render an attached image when no image exists', () => {
-    render(<ReplyCard reply={testReply} />)
+    renderReplyCard(testReply)
 
     expect(
       screen.queryByAltText('Image attached by John Doe'),

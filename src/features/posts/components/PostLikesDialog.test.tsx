@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { MemoryRouter } from 'react-router-dom'
 
 import PostLikesDialog from '@/features/posts/components/PostLikesDialog'
 import { useGetPostLikes } from '@/features/posts/hooks/useGetPostLikes'
@@ -50,12 +51,14 @@ beforeAll(() => {
 
 function renderPostLikesDialog() {
   return render(
-    <PostLikesDialog
-      postId="post-1"
-      open
-      onOpenChange={onOpenChangeMock}
-      returnFocusRef={returnFocusRef}
-    />,
+    <MemoryRouter>
+      <PostLikesDialog
+        postId="post-1"
+        open
+        onOpenChange={onOpenChangeMock}
+        returnFocusRef={returnFocusRef}
+      />
+    </MemoryRouter>,
   )
 }
 
@@ -103,6 +106,7 @@ describe('PostLikesDialog', () => {
 
     expect(mockedUseGetPostLikes).toHaveBeenCalledWith('post-1', true)
   })
+
   it('shows an empty message when no users liked the post', () => {
     mockedUseGetPostLikes.mockReturnValue({
       data: {
@@ -127,6 +131,7 @@ describe('PostLikesDialog', () => {
 
     expect(screen.getByText('No likes yet.')).toBeInTheDocument()
   })
+
   it('shows an error message and retries loading likes', () => {
     const refetchMock = vi.fn()
 
@@ -151,32 +156,33 @@ describe('PostLikesDialog', () => {
 
     expect(refetchMock).toHaveBeenCalledTimes(1)
   })
+
   it('loads the next page when clicking Load more', () => {
-  const fetchNextPageMock = vi.fn()
+    const fetchNextPageMock = vi.fn()
 
-  mockedUseGetPostLikes.mockReturnValue({
-    data: {
-      pages: [
-        {
-          data: {
-            likes: [testUser],
+    mockedUseGetPostLikes.mockReturnValue({
+      data: {
+        pages: [
+          {
+            data: {
+              likes: [testUser],
+            },
           },
-        },
-      ],
-    },
-    isPending: false,
-    isError: false,
-    refetch: vi.fn(),
-    fetchNextPage: fetchNextPageMock,
-    hasNextPage: true,
-    isFetchingNextPage: false,
-    isFetchNextPageError: false,
-  } as unknown as ReturnType<typeof useGetPostLikes>)
+        ],
+      },
+      isPending: false,
+      isError: false,
+      refetch: vi.fn(),
+      fetchNextPage: fetchNextPageMock,
+      hasNextPage: true,
+      isFetchingNextPage: false,
+      isFetchNextPageError: false,
+    } as unknown as ReturnType<typeof useGetPostLikes>)
 
-  renderPostLikesDialog()
+    renderPostLikesDialog()
 
-  fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
 
-  expect(fetchNextPageMock).toHaveBeenCalledTimes(1)
-})
+    expect(fetchNextPageMock).toHaveBeenCalledTimes(1)
+  })
 })

@@ -1,9 +1,9 @@
-
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
+import { postsQueryKeys } from '@/features/posts/queryKeys'
 import { createComment } from '@/features/posts/services/postsService'
 import type { CreateCommentInput } from '@/features/posts/types/post.types'
-import { postsQueryKeys } from '@/features/posts/queryKeys'
+import { profileQueryKeys } from '@/features/profiles/queryKeys'
 
 interface CreateCommentVariables {
   postId: string
@@ -24,6 +24,9 @@ export function useCreateComment() {
         }),
         queryClient.invalidateQueries({
           queryKey: postsQueryKeys.all,
+        }),
+        queryClient.invalidateQueries({
+          queryKey: profileQueryKeys.allUserPosts(),
         }),
       ])
     },

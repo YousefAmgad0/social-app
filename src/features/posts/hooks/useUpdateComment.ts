@@ -1,8 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
+import { postsQueryKeys } from '@/features/posts/queryKeys'
 import { updateComment } from '@/features/posts/services/postsService'
 import type { UpdateCommentInput } from '@/features/posts/types/post.types'
-import { postsQueryKeys } from '@/features/posts/queryKeys'
+import { profileQueryKeys } from '@/features/profiles/queryKeys'
 
 interface UpdateCommentVariables {
   postId: string
@@ -18,9 +19,14 @@ export function useUpdateComment() {
       updateComment(postId, commentId, input),
 
     onSuccess: async (_data, { postId }) => {
-      await queryClient.invalidateQueries({
-        queryKey: postsQueryKeys.comments(postId),
-      })
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: postsQueryKeys.comments(postId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: profileQueryKeys.allUserPosts(),
+        }),
+      ])
     },
   })
 }

@@ -1,8 +1,8 @@
-
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
-import { likePost } from '@/features/posts/services/postsService'
 import { postsQueryKeys } from '@/features/posts/queryKeys'
+import { likePost } from '@/features/posts/services/postsService'
+import { profileQueryKeys } from '@/features/profiles/queryKeys'
 import type { Post } from '@/features/posts/types/post.types'
 
 export function useLikePost() {
@@ -11,7 +11,7 @@ export function useLikePost() {
   return useMutation({
     mutationFn: (postId: string) => likePost(postId),
 
-    onSuccess: (response, postId) => {
+    onSuccess: async (response, postId) => {
       queryClient.setQueryData<Post>(
         postsQueryKeys.detail(postId),
         (oldPost) => {
@@ -26,12 +26,15 @@ export function useLikePost() {
         },
       )
 
-      return Promise.all([
+      await Promise.all([
         queryClient.invalidateQueries({
-          queryKey: [...postsQueryKeys.all, 'feed'],
+          queryKey: postsQueryKeys.allFeeds(),
         }),
         queryClient.invalidateQueries({
           queryKey: postsQueryKeys.likes(postId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: profileQueryKeys.allUserPosts(),
         }),
       ])
     },
