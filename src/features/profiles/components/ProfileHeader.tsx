@@ -13,9 +13,17 @@ interface ProfileHeaderProps {
     | 'followersCount'
     | 'followingCount'
   >
+  isFollowing?: boolean
+  isFollowPending?: boolean
+  onFollowToggle?: () => void
 }
 
-function ProfileHeader({ user }: ProfileHeaderProps) {
+function ProfileHeader({
+  user,
+  isFollowing,
+  isFollowPending = false,
+  onFollowToggle,
+}: ProfileHeaderProps) {
   const joinedDate = new Date(user.createdAt)
 
   return (
@@ -45,6 +53,23 @@ function ProfileHeader({ user }: ProfileHeaderProps) {
               Following
             </p>
           </div>
+
+          {onFollowToggle && isFollowing !== undefined && (
+            <button
+              type="button"
+              aria-label={`${isFollowing ? 'Unfollow' : 'Follow'} ${user.name}`}
+              aria-pressed={isFollowing}
+              disabled={isFollowPending}
+              onClick={onFollowToggle}
+              className="mt-4 rounded-lg bg-indigo-600 px-5 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+            >
+              {isFollowPending
+                ? 'Please wait...'
+                : isFollowing
+                  ? 'Following'
+                  : 'Follow'}
+            </button>
+          )}
 
           <p className="mt-3 text-sm text-gray-500">
             Joined{' '}

@@ -1,4 +1,3 @@
-
 import type { Post, PostsPagination } from '@/features/posts/types/post.types'
 
 export interface ProfileFollower {
@@ -62,6 +61,15 @@ export interface UserProfileResponse {
   data: {
     isFollowing: boolean
     user: UserProfileUser
+  }
+}
+
+export interface FollowUserResponse {
+  success: boolean
+  message: string
+  data: {
+    following: boolean
+    followersCount: number
   }
 }
 

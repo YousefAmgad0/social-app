@@ -10,6 +10,7 @@ import PostList from '@/features/posts/components/PostList'
 
 import ProfileHeader from '@/features/profiles/components/ProfileHeader'
 import ProfileHeaderSkeleton from '@/features/profiles/components/ProfileHeaderSkeleton'
+import { useFollowUser } from '@/features/profiles/hooks/useFollowUser'
 import { useUserProfile } from '@/features/profiles/hooks/useUserProfile'
 import { useUserPosts } from '@/features/profiles/hooks/useUserPosts'
 
@@ -30,6 +31,9 @@ function UserProfilePage() {
   } = useUserProfile(userId ?? '')
 
   const user = profileData?.data.user
+  const isFollowing = profileData?.data.isFollowing
+
+  const followMutation = useFollowUser()
 
   const {
     data: postsData,
@@ -105,7 +109,18 @@ function UserProfilePage() {
     <section className="space-y-6">
       <h1 className="text-2xl font-bold">User Profile</h1>
 
-      <ProfileHeader user={user} />
+      <ProfileHeader
+        user={user}
+        isFollowing={isFollowing}
+        isFollowPending={followMutation.isPending}
+        onFollowToggle={() => {
+          if (!userId || followMutation.isPending) {
+            return
+          }
+
+          followMutation.mutate(userId)
+        }}
+      />
 
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-3">

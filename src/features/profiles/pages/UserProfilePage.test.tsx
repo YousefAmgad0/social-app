@@ -9,6 +9,7 @@ import { authQueryKeys } from '@/features/auth/queryKeys'
 
 import type { Post } from '@/features/posts/types/post.types'
 
+import { useFollowUser } from '@/features/profiles/hooks/useFollowUser'
 import UserProfilePage from '@/features/profiles/pages/UserProfilePage'
 import { useUserProfile } from '@/features/profiles/hooks/useUserProfile'
 import { useUserPosts } from '@/features/profiles/hooks/useUserPosts'
@@ -26,8 +27,15 @@ vi.mock('@/features/profiles/hooks/useUserPosts', () => ({
   useUserPosts: vi.fn(),
 }))
 
+vi.mock('@/features/profiles/hooks/useFollowUser', () => ({
+  useFollowUser: vi.fn(),
+}))
+
 const mockedUseUserProfile = vi.mocked(useUserProfile)
 const mockedUseUserPosts = vi.mocked(useUserPosts)
+const mockedUseFollowUser = vi.mocked(useFollowUser)
+
+const mockedMutate = vi.fn()
 
 const currentUser: AuthUser = {
   _id: 'current-user',
@@ -80,12 +88,13 @@ const testPost = {
 
 function createProfileResponse(
   user: UserProfileUser = testUser,
+  isFollowing = false,
 ): UserProfileResponse {
   return {
     success: true,
     message: 'Profile loaded successfully',
     data: {
-      isFollowing: false,
+      isFollowing,
       user,
     },
   }
@@ -110,9 +119,9 @@ function createPostsResponse(posts: Post[] = [testPost]): UserPostsResponse {
   }
 }
 
-function mockProfileSuccess() {
+function mockProfileSuccess(isFollowing = false) {
   mockedUseUserProfile.mockReturnValue({
-    data: createProfileResponse(),
+    data: createProfileResponse(testUser, isFollowing),
     isPending: false,
     isError: false,
     error: null,
@@ -128,6 +137,13 @@ function mockPostsSuccess(posts: Post[] = [testPost]) {
     isRefetching: false,
     refetch: vi.fn(),
   } as unknown as ReturnType<typeof useUserPosts>)
+}
+
+function mockFollowMutation(isPending = false) {
+  mockedUseFollowUser.mockReturnValue({
+    mutate: mockedMutate,
+    isPending,
+  } as unknown as ReturnType<typeof useFollowUser>)
 }
 
 function renderUserProfilePage(
@@ -165,6 +181,7 @@ function renderUserProfilePage(
 describe('UserProfilePage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mockFollowMutation()
   })
 
   it('renders another user profile and their posts', () => {
@@ -199,8 +216,81 @@ describe('UserProfilePage', () => {
     )
 
     expect(screen.getByRole('heading', { name: 'Posts' })).toBeInTheDocument()
-
     expect(screen.getByText('Jane first post')).toBeInTheDocument()
+  })
+
+  it('renders the Follow button when the user is not followed', () => {
+    mockProfileSuccess(false)
+    mockPostsSuccess()
+
+    renderUserProfilePage()
+
+    const followButton = screen.getByRole('button', {
+      name: 'Follow Jane Smith',
+    })
+
+    expect(followButton).toHaveTextContent('Follow')
+    expect(followButton).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('renders the Following button when the user is already followed', () => {
+    mockProfileSuccess(true)
+    mockPostsSuccess()
+
+    renderUserProfilePage()
+
+    const followingButton = screen.getByRole('button', {
+      name: 'Unfollow Jane Smith',
+    })
+
+    expect(followingButton).toHaveTextContent('Following')
+    expect(followingButton).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('calls the follow mutation with the target user ID', () => {
+    mockProfileSuccess(false)
+    mockPostsSuccess()
+
+    renderUserProfilePage()
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Follow Jane Smith',
+      }),
+    )
+
+    expect(mockedMutate).toHaveBeenCalledWith('user-2')
+  })
+
+  it('disables the follow button while the mutation is pending', () => {
+    mockProfileSuccess(false)
+    mockPostsSuccess()
+    mockFollowMutation(true)
+
+    renderUserProfilePage()
+
+    expect(
+      screen.getByRole('button', {
+        name: 'Follow Jane Smith',
+      }),
+    ).toBeDisabled()
+
+    expect(screen.getByText('Please wait...')).toBeInTheDocument()
+  })
+
+  it('does not render a follow button when opening the current user profile', () => {
+    mockProfileSuccess()
+    mockPostsSuccess()
+
+    renderUserProfilePage(currentUser._id, currentUser._id)
+
+    expect(
+      screen.getByRole('heading', { name: 'My Profile' }),
+    ).toBeInTheDocument()
+
+    expect(
+      screen.queryByRole('button', { name: /follow/i }),
+    ).not.toBeInTheDocument()
   })
 
   it('renders loading skeletons while the user profile is loading', () => {
@@ -349,33 +439,5 @@ describe('UserProfilePage', () => {
     ).toBeInTheDocument()
 
     expect(screen.queryByText('Jane first post')).not.toBeInTheDocument()
-  })
-
-  it('redirects to My Profile when the current user opens their own profile URL', () => {
-    mockedUseUserProfile.mockReturnValue({
-      data: undefined,
-      isPending: true,
-      isError: false,
-      error: null,
-      refetch: vi.fn(),
-    } as unknown as ReturnType<typeof useUserProfile>)
-
-    mockedUseUserPosts.mockReturnValue({
-      data: undefined,
-      isPending: true,
-      isError: false,
-      isRefetching: false,
-      refetch: vi.fn(),
-    } as unknown as ReturnType<typeof useUserPosts>)
-
-    renderUserProfilePage(currentUser._id, currentUser._id)
-
-    expect(
-      screen.getByRole('heading', { name: 'My Profile' }),
-    ).toBeInTheDocument()
-
-    expect(
-      screen.queryByRole('heading', { name: 'User Not Found' }),
-    ).not.toBeInTheDocument()
   })
 })

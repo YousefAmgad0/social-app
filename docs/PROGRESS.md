@@ -2481,7 +2481,7 @@ The API did not honor the tested page and limit parameters.
 - The tested invalid ID response returned an invalid user ID message.
 - A valid-format but nonexistent ID returned the message `user not found`.
 - Actual HTTP status codes for these error responses were not recorded.
-- Follow / Unfollow functionality was intentionally reserved for Day 20.
+- Follow / Unfollow functionality was reserved for Day 20.
 
 ### 3. TypeScript Types & API Services
 
@@ -2713,6 +2713,196 @@ The following local ZIP and TXT files remain untracked and were intentionally ex
 
 ---
 
+## Day 20 — Follow / Unfollow & Profile Counts
+
+**Status:** Implementation and automated tests completed. Lint and build validation pending.
+
+Implemented Follow / Unfollow functionality on User Profile pages and synchronized follower counts and following feed data using TanStack Query invalidation.
+
+### 1. API Verification
+
+Verified the following endpoint using the authoritative Route Posts API collection and manual Postman responses.
+
+**Follow / Unfollow User:**
+
+```http
+PUT /users/{{userId}}/follow
+```
+
+- Authentication: Bearer token.
+- No request body.
+- The endpoint toggles between following and unfollowing the selected user.
+- The Postman collection did not include a response example.
+
+Manually tested responses:
+
+**Follow response:**
+
+```json
+{
+  "data": {
+    "following": true,
+    "followersCount": 3
+  }
+}
+```
+
+**Unfollow response:**
+
+```json
+{
+  "data": {
+    "following": false,
+    "followersCount": 2
+  }
+}
+```
+
+Self-follow was also tested and rejected with:
+
+```text
+you can't follow yourself
+```
+
+### 2. Important API Findings & Decisions
+
+- User Profile response includes `data.isFollowing`.
+- Profile user data includes `followersCount` and `followingCount`.
+- Follow / Unfollow updates the following state and followers count.
+- The feed author object does not include `isFollowing`.
+- No dedicated followers/following list endpoint was found in the authoritative Postman collection.
+
+**Implementation decisions:**
+
+- Follow / Unfollow is available only on User Profile pages.
+- No Follow button was added to `PostCard`.
+- No dedicated followers/following list UI was implemented because a verified list endpoint is unavailable.
+- No Optimistic Updates were implemented.
+- The UI relies on query invalidation and refreshed server data after successful mutations.
+
+### 3. TypeScript Types & API Services
+
+Updated:
+
+- `src/features/profiles/types/profile.types.ts`
+- `src/features/profiles/services/profilesService.ts`
+
+Added the dedicated response type:
+
+- `FollowUserResponse`
+
+Added the service:
+
+- `followUser(userId)`
+
+The service sends a `PUT` request to `/users/${userId}/follow` without a request body.
+
+Profile API types remain in the dedicated profiles types file.
+
+### 4. Follow Mutation Hook
+
+Created:
+
+- `src/features/profiles/hooks/useFollowUser.ts`
+
+Implemented `useFollowUser` using TanStack Query's `useMutation`.
+
+After a successful mutation, the following queries are invalidated:
+
+- The selected user's profile query.
+- The current user's profile query.
+- The following feed query.
+
+This allows the refreshed server data to update the Follow button state and profile counts.
+
+On mutation failure, an error toast is displayed.
+
+No Optimistic Updates or manual cache snapshots were introduced.
+
+### 5. Profile Header & UI
+
+Updated:
+
+- `src/features/profiles/components/ProfileHeader.tsx`
+
+Added optional props for:
+
+- `isFollowing`
+- `isFollowPending`
+- `onFollowToggle`
+
+The Follow button:
+
+- Displays `Follow` when the user is not followed.
+- Displays `Following` when the user is already followed.
+- Uses `aria-pressed` to expose its state accessibly.
+- Is disabled while the mutation is pending.
+- Displays a waiting state while the request is in progress.
+
+### 6. User Profile Integration
+
+Updated:
+
+- `src/features/profiles/pages/UserProfilePage.tsx`
+
+Integrated `useFollowUser` with the existing User Profile query.
+
+The page:
+
+- Reads the current follow state from `data.isFollowing`.
+- Passes follow state and mutation callbacks to `ProfileHeader`.
+- Sends the selected `userId` to the mutation.
+- Prevents repeated mutation attempts while a request is pending.
+- Uses refreshed profile data after successful mutation.
+
+Follow / Unfollow is not displayed on the current user's own profile.
+
+### 7. Automated Tests
+
+Added:
+
+- `useFollowUser.test.tsx` — 2 tests.
+
+Updated:
+
+- `UserProfilePage.test.tsx` — 12 tests.
+
+Coverage includes:
+
+- Follow service request arguments.
+- Query invalidation after successful mutation.
+- Error toast after mutation failure.
+- Follow button state.
+- Accessible `aria-pressed` state.
+- Pending mutation behavior.
+- Passing the correct user ID to the mutation.
+- Existing User Profile loading, error, and empty states.
+
+### 8. Scope & Deferred Decisions
+
+The following decisions were kept intentionally:
+
+- Follow / Unfollow exists only on User Profile pages.
+- No Follow button was added to feed posts.
+- No followers/following list pages were added because the required list endpoint is not verified.
+- No Optimistic Updates were added.
+- Follow Suggestions and Explore functionality remain outside Day 20 scope and are planned for Day 21.
+
+No new dependencies were introduced.
+
+### 9. Final Validation
+
+- `npm run test:run` — Passed (31 test files, 182/182 tests).
+- `npm run lint` — Pending confirmation.
+- `npm run build` — Pending confirmation.
+- Vitest displayed an informational jsdom performance note; it did not cause test failures.
+
+### 10. Git & Delivery
+
+Day 20 implementation is complete, but its final lint/build validation and Git commit/push have not yet been confirmed.
+
+---
+
 ## 4. Deferred Work
 
 The following items are intentionally postponed:
@@ -2720,7 +2910,8 @@ The following items are intentionally postponed:
 - Bundle optimization and code splitting.
 - Any refresh-token implementation unless supported by the API documentation.
 - Notifications functionality.
-- Follow / Unfollow functionality — planned for Day 20, pending API verification.
+- Follow Suggestions and Explore functionality — planned for Day 21.
+- Dedicated Followers / Following list pages — pending a verified API endpoint.
 - User Posts pagination — pending verified backend pagination behavior.
 - Bio display — pending a confirmed API field.
 - Reply editing, deletion, and Like functionality, pending verified API endpoints.
@@ -2768,38 +2959,39 @@ The following improvements were identified during the project review. They are r
 
 ## 6. Current Project Status
 
-| Day | Description | Status |
-|---|---|---|
-| Day 0 | Project Audit & Planning | Completed |
-| Day 1 | Project Foundation & Authentication Setup | Completed |
-| Day 2 | Session Restoration, Protected Routes & Axios Interceptors | Completed |
-| Day 3 | App Layout, Navigation & Theme Management | Completed |
-| Day 4 | Change Password, Profile Photo Upload, Settings & Auth Review | Completed |
-| Day 5 | Home Feed & Posts Listing | Completed |
-| Day 6 | Pagination, Feed Tabs, Refresh & Image Filter | Completed |
-| Day 7 | Frontend Search, Sorting & URL State | Completed |
-| Day 8 | Create Post, Image Upload & Preview | Completed |
-| Day 9 | Edit Post, Delete Post & Confirmation Dialogs | Completed |
-| Day 10 | Post Details Page | Completed |
-| Day 11 | Like & Unlike Posts | Completed |
-| Day 12 | View Post Likes & Share Post | Completed |
-| Day 13 | Bookmarks & Saved Posts | Completed |
-| Day 14 | Buffer — Like & Bookmark Review | Completed |
-| Day 15 | View Comments, Add Comment & Pagination | Completed |
-| Day 16 | Edit Comment & Delete Comment | Completed |
-| Day 17 | Like & Unlike Comment | Completed |
-| Day 18 | View Replies, Add Reply & Reply Image Upload | Completed |
-| Day 19 | My Profile, User Profile & User Posts | Completed |
+| Day    | Description                                                   | Status                                                 |
+| ------ | ------------------------------------------------------------- | ------------------------------------------------------ |
+| Day 0  | Project Audit & Planning                                      | Completed                                              |
+| Day 1  | Project Foundation & Authentication Setup                     | Completed                                              |
+| Day 2  | Session Restoration, Protected Routes & Axios Interceptors    | Completed                                              |
+| Day 3  | App Layout, Navigation & Theme Management                     | Completed                                              |
+| Day 4  | Change Password, Profile Photo Upload, Settings & Auth Review | Completed                                              |
+| Day 5  | Home Feed & Posts Listing                                     | Completed                                              |
+| Day 6  | Pagination, Feed Tabs, Refresh & Image Filter                 | Completed                                              |
+| Day 7  | Frontend Search, Sorting & URL State                          | Completed                                              |
+| Day 8  | Create Post, Image Upload & Preview                           | Completed                                              |
+| Day 9  | Edit Post, Delete Post & Confirmation Dialogs                 | Completed                                              |
+| Day 10 | Post Details Page                                             | Completed                                              |
+| Day 11 | Like & Unlike Posts                                           | Completed                                              |
+| Day 12 | View Post Likes & Share Post                                  | Completed                                              |
+| Day 13 | Bookmarks & Saved Posts                                       | Completed                                              |
+| Day 14 | Buffer — Like & Bookmark Review                               | Completed                                              |
+| Day 15 | View Comments, Add Comment & Pagination                       | Completed                                              |
+| Day 16 | Edit Comment & Delete Comment                                 | Completed                                              |
+| Day 17 | Like & Unlike Comment                                         | Completed                                              |
+| Day 18 | View Replies, Add Reply & Reply Image Upload                  | Completed                                              |
+| Day 19 | My Profile, User Profile & User Posts                         | Completed                                              |
+| Day 20 | Follow / Unfollow & Profile Counts                            | Implementation and tests completed; lint/build pending |
 
-**Latest milestone:** Day 19 — My Profile, User Profile & User Posts.
+**Latest milestone:** Day 20 — Follow / Unfollow & Profile Counts.
 
-**Project status:** Days 0–19 are completed, verified, committed, and pushed. Follow / Unfollow is planned for Day 20 and must begin with API verification using the authoritative Postman collection and tested responses.
+**Project status:** Days 0–19 are completed, verified, committed, and pushed. Day 20 implementation and automated tests are completed. Final lint/build validation and Git delivery remain pending confirmation.
 
 **Latest confirmed validation:**
 
-- Full test suite: 176/176 tests passed across 30 test files.
-- `npm run lint` — Passed.
-- `npm run build` — Passed, including TypeScript compilation.
+- Full test suite: 182/182 tests passed across 31 test files.
+- `npm run lint` — Pending confirmation for Day 20.
+- `npm run build` — Pending confirmation for Day 20.
 - Day 19 commit `f22cf79` — Pushed successfully to `origin/main`.
 
 **Important remaining API limitations:**
@@ -2807,6 +2999,7 @@ The following improvements were identified during the project review. They are r
 - User Posts pagination parameters were tested but ignored by the API; the current implementation uses `useQuery`.
 - The complete User Profile response for a different user has not yet been manually verified.
 - No `bio` field was present in the tested profile responses.
-- Follow / Unfollow has not been implemented and is reserved for Day 20.
+- No dedicated Followers / Following list endpoint was found in the authoritative Postman collection.
+- Follow Suggestions / Explore functionality is planned for Day 21.
 
 **API source rule:** Continue using only the authoritative `Route Academy - Route Posts API` Postman collection and user-tested Postman responses. Do not invent undocumented endpoints, parameters, request bodies, response shapes, pagination behavior, or authorization behavior.
