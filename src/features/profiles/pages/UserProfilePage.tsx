@@ -41,7 +41,7 @@ function UserProfilePage() {
     isError: isPostsError,
     isRefetching: isPostsRefetching,
     refetch: refetchPosts,
-  } = useUserPosts(user?.id ?? '')
+  } = useUserPosts(userId ?? '')
 
   if (userId && userId === currentUser?._id) {
     return <Navigate to="/profile" replace />
