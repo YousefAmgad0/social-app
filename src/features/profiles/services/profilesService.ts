@@ -1,5 +1,7 @@
+
 import axiosInstance from '@/shared/lib/axios'
 import type {
+  FollowSuggestionsResponse,
   FollowUserResponse,
   UserProfileResponse,
   UserPostsResponse,
@@ -26,6 +28,19 @@ export async function getUserPosts(userId: string): Promise<UserPostsResponse> {
 export async function followUser(userId: string): Promise<FollowUserResponse> {
   const { data } = await axiosInstance.put<FollowUserResponse>(
     `/users/${userId}/follow`,
+  )
+
+  return data
+}
+
+export async function getFollowSuggestions(
+  limit = 10,
+): Promise<FollowSuggestionsResponse> {
+  const { data } = await axiosInstance.get<FollowSuggestionsResponse>(
+    '/users/suggestions',
+    {
+      params: { limit },
+    },
   )
 
   return data

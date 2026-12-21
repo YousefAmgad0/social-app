@@ -12,4 +12,7 @@ export const profileQueryKeys = {
 
   userPosts: (userId: string) =>
     [...profileQueryKeys.all, 'posts', userId] as const,
+
+  suggestions: (limit = 10) =>
+    [...profileQueryKeys.all, 'suggestions', limit] as const,
 }

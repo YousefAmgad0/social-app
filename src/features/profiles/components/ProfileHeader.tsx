@@ -3,6 +3,8 @@ import type {
   UserProfileUser,
 } from '@/features/profiles/types/profile.types'
 
+import FollowButton from '@/features/profiles/components/FollowButton'
+
 interface ProfileHeaderProps {
   user: Pick<
     MyProfileUser | UserProfileUser,
@@ -55,20 +57,12 @@ function ProfileHeader({
           </div>
 
           {onFollowToggle && isFollowing !== undefined && (
-            <button
-              type="button"
-              aria-label={`${isFollowing ? 'Unfollow' : 'Follow'} ${user.name}`}
-              aria-pressed={isFollowing}
-              disabled={isFollowPending}
-              onClick={onFollowToggle}
-              className="mt-4 rounded-lg bg-indigo-600 px-5 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
-            >
-              {isFollowPending
-                ? 'Please wait...'
-                : isFollowing
-                  ? 'Following'
-                  : 'Follow'}
-            </button>
+            <FollowButton
+              userName={user.name}
+              isFollowing={isFollowing}
+              isPending={isFollowPending}
+              onToggle={onFollowToggle}
+            />
           )}
 
           <p className="mt-3 text-sm text-gray-500">

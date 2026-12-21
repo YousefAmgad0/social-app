@@ -4,6 +4,9 @@ import { toast } from 'sonner'
 import { postsQueryKeys } from '@/features/posts/queryKeys'
 import { followUser } from '@/features/profiles/services/profilesService'
 import { profileQueryKeys } from '@/features/profiles/queryKeys'
+import type { FollowSuggestionsResponse } from '@/features/profiles/types/profile.types'
+
+const SUGGESTIONS_LIMIT = 10
 
 export function useFollowUser() {
   const queryClient = useQueryClient()
@@ -11,8 +14,29 @@ export function useFollowUser() {
   return useMutation({
     mutationFn: (userId: string) => followUser(userId),
 
-    onSuccess: (_response, userId) =>
-      Promise.all([
+    onSuccess: (response, userId) => {
+      if (response.data.following) {
+        queryClient.setQueryData<FollowSuggestionsResponse>(
+          profileQueryKeys.suggestions(SUGGESTIONS_LIMIT),
+          (currentData) => {
+            if (!currentData) {
+              return currentData
+            }
+
+            return {
+              ...currentData,
+              data: {
+                ...currentData.data,
+                suggestions: currentData.data.suggestions.filter(
+                  (suggestion) => suggestion._id !== userId,
+                ),
+              },
+            }
+          },
+        )
+      }
+
+      return Promise.all([
         queryClient.invalidateQueries({
           queryKey: profileQueryKeys.userProfile(userId),
         }),
@@ -24,7 +48,12 @@ export function useFollowUser() {
         queryClient.invalidateQueries({
           queryKey: postsQueryKeys.feed({ source: 'following' }),
         }),
-      ]),
+
+        queryClient.invalidateQueries({
+          queryKey: profileQueryKeys.suggestions(SUGGESTIONS_LIMIT),
+        }),
+      ])
+    },
 
     onError: () => {
       toast.error('Failed to update follow status')

@@ -1,3 +1,4 @@
+
 import type { Post, PostsPagination } from '@/features/posts/types/post.types'
 
 export interface ProfileFollower {
@@ -70,6 +71,34 @@ export interface FollowUserResponse {
   data: {
     following: boolean
     followersCount: number
+  }
+}
+
+export interface FollowSuggestion {
+  _id: string
+  name: string
+  username: string
+  photo: string
+  mutualFollowersCount: number
+  followersCount: number
+}
+
+export interface FollowSuggestionsPagination {
+  currentPage: number
+  limit: number
+  total: number
+  numberOfPages: number
+  nextPage: number | null
+}
+
+export interface FollowSuggestionsResponse {
+  success: boolean
+  message: string
+  data: {
+    suggestions: FollowSuggestion[]
+  }
+  meta: {
+    pagination: FollowSuggestionsPagination
   }
 }
 

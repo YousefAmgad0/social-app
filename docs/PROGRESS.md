@@ -2715,7 +2715,7 @@ The following local ZIP and TXT files remain untracked and were intentionally ex
 
 ## Day 20 — Follow / Unfollow & Profile Counts
 
-**Status:** Implementation and automated tests completed. Lint and build validation pending.
+**Status:** Completed, tested, committed, and pushed.
 
 Implemented Follow / Unfollow functionality on User Profile pages and synchronized follower counts and following feed data using TanStack Query invalidation.
 
@@ -2774,7 +2774,7 @@ you can't follow yourself
 
 **Implementation decisions:**
 
-- Follow / Unfollow is available only on User Profile pages.
+- Follow / Unfollow is available on User Profile pages.
 - No Follow button was added to `PostCard`.
 - No dedicated followers/following list UI was implemented because a verified list endpoint is unavailable.
 - No Optimistic Updates were implemented.
@@ -2787,17 +2787,12 @@ Updated:
 - `src/features/profiles/types/profile.types.ts`
 - `src/features/profiles/services/profilesService.ts`
 
-Added the dedicated response type:
+Added:
 
 - `FollowUserResponse`
-
-Added the service:
-
 - `followUser(userId)`
 
 The service sends a `PUT` request to `/users/${userId}/follow` without a request body.
-
-Profile API types remain in the dedicated profiles types file.
 
 ### 4. Follow Mutation Hook
 
@@ -2813,8 +2808,6 @@ After a successful mutation, the following queries are invalidated:
 - The current user's profile query.
 - The following feed query.
 
-This allows the refreshed server data to update the Follow button state and profile counts.
-
 On mutation failure, an error toast is displayed.
 
 No Optimistic Updates or manual cache snapshots were introduced.
@@ -2825,19 +2818,12 @@ Updated:
 
 - `src/features/profiles/components/ProfileHeader.tsx`
 
-Added optional props for:
+Added Follow button integration with:
 
-- `isFollowing`
-- `isFollowPending`
-- `onFollowToggle`
-
-The Follow button:
-
-- Displays `Follow` when the user is not followed.
-- Displays `Following` when the user is already followed.
-- Uses `aria-pressed` to expose its state accessibly.
-- Is disabled while the mutation is pending.
-- Displays a waiting state while the request is in progress.
+- Follow / Following labels.
+- Accessible `aria-pressed` state.
+- Disabled state while the mutation is pending.
+- Waiting state during the request.
 
 ### 6. User Profile Integration
 
@@ -2847,13 +2833,7 @@ Updated:
 
 Integrated `useFollowUser` with the existing User Profile query.
 
-The page:
-
-- Reads the current follow state from `data.isFollowing`.
-- Passes follow state and mutation callbacks to `ProfileHeader`.
-- Sends the selected `userId` to the mutation.
-- Prevents repeated mutation attempts while a request is pending.
-- Uses refreshed profile data after successful mutation.
+The page reads the current follow state from `data.isFollowing`, passes the selected user ID to the mutation, and uses refreshed profile data after successful mutations.
 
 Follow / Unfollow is not displayed on the current user's own profile.
 
@@ -2867,39 +2847,258 @@ Updated:
 
 - `UserProfilePage.test.tsx` — 12 tests.
 
-Coverage includes:
+Coverage includes service arguments, query invalidation, error handling, Follow button state, accessibility, pending behavior, and existing User Profile states.
 
-- Follow service request arguments.
-- Query invalidation after successful mutation.
-- Error toast after mutation failure.
-- Follow button state.
+### 8. Git & Validation
+
+- Full test suite: 182/182 tests passed across 31 test files.
+- `npm run lint` — Passed.
+- `npm run build` — Passed.
+- Day 20 commits:
+  - `fd48d06 feat(profiles): add follow and unfollow functionality`
+  - `a2437f2 refactor(profiles): use route id for user posts`
+- Both commits were pushed successfully.
+
+---
+
+## Day 21 — Explore Page & Follow Suggestions
+
+**Status:** Completed. Full test suite, lint, and production build passed.
+
+Implemented an Explore page containing Suggested People and Explore Posts sections. Reused existing post feed functionality and extracted a reusable Follow button component.
+
+### 1. API Verification
+
+Verified the Follow Suggestions endpoint using the authoritative Route Posts API collection and user-tested Postman responses.
+
+**Get Follow Suggestions:**
+
+```http
+GET /users/suggestions?limit=10
+```
+
+- Authentication follows the existing API authentication setup.
+- The request uses the `limit` query parameter.
+- The implementation requests the first 10 suggestions.
+
+The response contains:
+
+- `data.suggestions`
+- `meta.pagination`
+
+Suggestion fields used by the implementation:
+
+- `_id`
+- `name`
+- `username`
+- `photo`
+- `mutualFollowersCount`
+- `followersCount`
+
+**Important pagination decision:**
+
+- The API response contains pagination metadata.
+- Additional suggestion-page behavior was not verified.
+- No Load More functionality was implemented for suggestions.
+- The implementation requests only the first 10 suggestions.
+
+No undocumented search or trending endpoints were introduced.
+
+### 2. TypeScript Types, Query Keys & API Service
+
+Updated:
+
+- `src/features/profiles/types/profile.types.ts`
+- `src/features/profiles/queryKeys.ts`
+- `src/features/profiles/services/profilesService.ts`
+
+Added dedicated types:
+
+- `FollowSuggestion`
+- `FollowSuggestionsPagination`
+- `FollowSuggestionsResponse`
+
+Added the query key:
+
+- `profileQueryKeys.suggestions(limit)`
+
+Added the service:
+
+- `getFollowSuggestions(limit)`
+
+The service requests `/users/suggestions` with the `limit` query parameter and returns the typed response.
+
+### 3. Follow Suggestions Query Hook
+
+Created:
+
+- `src/features/profiles/hooks/useFollowSuggestions.ts`
+
+Implemented the suggestions query using TanStack Query's `useQuery`.
+
+The hook:
+
+- Uses the dedicated suggestions query key.
+- Requests the first 10 suggestions.
+- Uses the existing profiles service.
+- Exposes the standard query states for loading, errors, and successful data.
+
+Added automated tests covering successful responses and request failures.
+
+### 4. Reusable Follow Button
+
+Created:
+
+- `src/features/profiles/components/FollowButton.tsx`
+
+Extracted the Follow button from `ProfileHeader` into a reusable component.
+
+The component accepts:
+
+- `userName`
+- `isFollowing`
+- `isPending`
+- `onToggle`
+
+It supports:
+
+- Follow / Following labels.
 - Accessible `aria-pressed` state.
-- Pending mutation behavior.
-- Passing the correct user ID to the mutation.
-- Existing User Profile loading, error, and empty states.
+- An accessible label containing the target user's name.
+- Disabled state while a follow request is pending.
+- A waiting label during the request.
+
+Updated:
+
+- `src/features/profiles/components/ProfileHeader.tsx`
+
+Replaced its inline Follow button implementation with the reusable `FollowButton`.
+
+The existing User Profile behavior was preserved.
+
+### 5. Follow Mutation & Cache Synchronization
+
+Updated:
+
+- `src/features/profiles/hooks/useFollowUser.ts`
+
+Extended the existing Follow mutation to support the Explore suggestions workflow.
+
+After a successful Follow operation:
+
+- Removes the followed user from the suggestions cache when the response confirms `following: true`.
+- Invalidates the suggestions query.
+- Invalidates the selected user's profile query.
+- Invalidates the current user's profile query.
+- Invalidates the following feed query.
+
+The invalidations are coordinated using `Promise.all`.
+
+No Optimistic Updates were introduced.
+
+Mutation failures continue to display an error toast.
+
+Added tests covering the updated mutation behavior.
+
+### 6. Follow Suggestions List
+
+Created:
+
+- `src/features/profiles/components/FollowSuggestionsList.tsx`
+
+Implemented the reusable suggestions list.
+
+Each suggestion displays:
+
+- Profile photo.
+- Name.
+- Username.
+- Mutual followers information.
+- Follow button.
+
+Each user links to their profile using `/users/:id`.
+
+The component also handles the empty suggestions state and reuses the shared `FollowButton`.
+
+Added automated tests covering rendering, user links, Follow interactions, and empty state behavior.
+
+### 7. Explore Page
+
+Updated:
+
+- `src/features/posts/pages/ExplorePage.tsx`
+
+Implemented the Explore page with two sections:
+
+**Suggested People**
+
+- Loads suggestions through `useFollowSuggestions`.
+- Displays loading, error, retry, and empty states.
+- Uses `FollowSuggestionsList`.
+- Integrates the existing `useFollowUser` mutation.
+- Prevents repeated Follow requests while a mutation is pending.
+
+**Explore Posts**
+
+- Reuses `useGetPosts({ source: 'all' })`.
+- Reuses the existing `PostList` and `PostCard` components.
+- Displays existing post loading skeletons.
+- Handles loading, error, retry, and empty states.
+- Supports Load More using the existing infinite-query pagination.
+- Passes the current user's ID to `PostList` to preserve existing post ownership behavior.
+
+No duplicate posts API service or pagination implementation was introduced.
 
 ### 8. Scope & Deferred Decisions
 
 The following decisions were kept intentionally:
 
-- Follow / Unfollow exists only on User Profile pages.
-- No Follow button was added to feed posts.
-- No followers/following list pages were added because the required list endpoint is not verified.
-- No Optimistic Updates were added.
-- Follow Suggestions and Explore functionality remain outside Day 20 scope and are planned for Day 21.
+- Explore contains Suggested People and Explore Posts only.
+- Suggestions are limited to the first 10 results.
+- No suggestions Load More was implemented because additional page behavior was not verified.
+- No user search or trending functionality was added because the required endpoints are not documented in the authoritative collection.
+- No new Home sidebar functionality was introduced.
+- Existing post feed and pagination logic were reused.
+- The reusable Follow button is shared between Profile Header and Suggested People.
+- No new dependencies were introduced.
 
-No new dependencies were introduced.
+### 9. Automated Tests & Final Validation
 
-### 9. Final Validation
+Added or updated tests for:
 
-- `npm run test:run` — Passed (31 test files, 182/182 tests).
-- `npm run lint` — Pending confirmation.
-- `npm run build` — Pending confirmation.
-- Vitest displayed an informational jsdom performance note; it did not cause test failures.
+- `useFollowSuggestions`
+- `FollowButton`
+- `FollowSuggestionsList`
+- `useFollowUser`
+- `ExplorePage`
 
-### 10. Git & Delivery
+ExplorePage tests cover:
 
-Day 20 implementation is complete, but its final lint/build validation and Git commit/push have not yet been confirmed.
+- Rendering the Explore heading and both sections.
+- Suggestions loading state.
+- Suggestions error and retry.
+- Rendering suggested users and following the selected user.
+- Posts loading state.
+- Posts error and retry.
+- Empty posts state.
+- Rendering posts successfully.
+- Fetching the next page.
+- Disabling Load More while fetching.
+- Preventing repeated Follow mutation calls while pending.
+
+**Final validation:**
+
+- `npm run test:run` — Passed (207/207 tests across 35 test files).
+- `npm run lint` — Passed.
+- `npm run build` — Passed.
+
+**Build note:**
+
+Vite reported a chunk-size warning because the generated JavaScript bundle exceeds 500 kB after minification. The production build completed successfully. Bundle optimization and code splitting remain deferred.
+
+**Test command note:**
+
+An initial attempt used `npm run run:test`, which is not a configured script. The correct command, `npm run test:run`, completed successfully.
 
 ---
 
@@ -2910,7 +3109,6 @@ The following items are intentionally postponed:
 - Bundle optimization and code splitting.
 - Any refresh-token implementation unless supported by the API documentation.
 - Notifications functionality.
-- Follow Suggestions and Explore functionality — planned for Day 21.
 - Dedicated Followers / Following list pages — pending a verified API endpoint.
 - User Posts pagination — pending verified backend pagination behavior.
 - Bio display — pending a confirmed API field.
@@ -2941,6 +3139,7 @@ The following improvements were identified during the project review. They are r
 - Expand Bookmark tests: empty pages, pagination failures, Bookmark-to-Saved navigation, unbookmark removal, and preserving existing data during loading or errors.
 - Continue reviewing mutation hook tests whenever new mutation behavior is introduced.
 - Add manual testing with a different user account for User Profile.
+- Add further integration tests for Explore and Follow Suggestions if new behavior is introduced.
 
 ### P2 — Maintainability & Consistency
 
@@ -2959,40 +3158,50 @@ The following improvements were identified during the project review. They are r
 
 ## 6. Current Project Status
 
-| Day    | Description                                                   | Status                                                 |
-| ------ | ------------------------------------------------------------- | ------------------------------------------------------ |
-| Day 0  | Project Audit & Planning                                      | Completed                                              |
-| Day 1  | Project Foundation & Authentication Setup                     | Completed                                              |
-| Day 2  | Session Restoration, Protected Routes & Axios Interceptors    | Completed                                              |
-| Day 3  | App Layout, Navigation & Theme Management                     | Completed                                              |
-| Day 4  | Change Password, Profile Photo Upload, Settings & Auth Review | Completed                                              |
-| Day 5  | Home Feed & Posts Listing                                     | Completed                                              |
-| Day 6  | Pagination, Feed Tabs, Refresh & Image Filter                 | Completed                                              |
-| Day 7  | Frontend Search, Sorting & URL State                          | Completed                                              |
-| Day 8  | Create Post, Image Upload & Preview                           | Completed                                              |
-| Day 9  | Edit Post, Delete Post & Confirmation Dialogs                 | Completed                                              |
-| Day 10 | Post Details Page                                             | Completed                                              |
-| Day 11 | Like & Unlike Posts                                           | Completed                                              |
-| Day 12 | View Post Likes & Share Post                                  | Completed                                              |
-| Day 13 | Bookmarks & Saved Posts                                       | Completed                                              |
-| Day 14 | Buffer — Like & Bookmark Review                               | Completed                                              |
-| Day 15 | View Comments, Add Comment & Pagination                       | Completed                                              |
-| Day 16 | Edit Comment & Delete Comment                                 | Completed                                              |
-| Day 17 | Like & Unlike Comment                                         | Completed                                              |
-| Day 18 | View Replies, Add Reply & Reply Image Upload                  | Completed                                              |
-| Day 19 | My Profile, User Profile & User Posts                         | Completed                                              |
-| Day 20 | Follow / Unfollow & Profile Counts                            | Implementation and tests completed; lint/build pending |
+| Day    | Description                                                   | Status    |
+| ------ | ------------------------------------------------------------- | --------- |
+| Day 0  | Project Audit & Planning                                      | Completed |
+| Day 1  | Project Foundation & Authentication Setup                     | Completed |
+| Day 2  | Session Restoration, Protected Routes & Axios Interceptors    | Completed |
+| Day 3  | App Layout, Navigation & Theme Management                     | Completed |
+| Day 4  | Change Password, Profile Photo Upload, Settings & Auth Review | Completed |
+| Day 5  | Home Feed & Posts Listing                                     | Completed |
+| Day 6  | Pagination, Feed Tabs, Refresh & Image Filter                 | Completed |
+| Day 7  | Frontend Search, Sorting & URL State                          | Completed |
+| Day 8  | Create Post, Image Upload & Preview                           | Completed |
+| Day 9  | Edit Post, Delete Post & Confirmation Dialogs                 | Completed |
+| Day 10 | Post Details Page                                             | Completed |
+| Day 11 | Like & Unlike Posts                                           | Completed |
+| Day 12 | View Post Likes & Share Post                                  | Completed |
+| Day 13 | Bookmarks & Saved Posts                                       | Completed |
+| Day 14 | Buffer — Like & Bookmark Review                               | Completed |
+| Day 15 | View Comments, Add Comment & Pagination                       | Completed |
+| Day 16 | Edit Comment & Delete Comment                                 | Completed |
+| Day 17 | Like & Unlike Comment                                         | Completed |
+| Day 18 | View Replies, Add Reply & Reply Image Upload                  | Completed |
+| Day 19 | My Profile, User Profile & User Posts                         | Completed |
+| Day 20 | Follow / Unfollow & Profile Counts                            | Completed |
+| Day 21 | Explore Page & Follow Suggestions                             | Completed |
 
-**Latest milestone:** Day 20 — Follow / Unfollow & Profile Counts.
+**Latest milestone:** Day 21 — Explore Page & Follow Suggestions.
 
-**Project status:** Days 0–19 are completed, verified, committed, and pushed. Day 20 implementation and automated tests are completed. Final lint/build validation and Git delivery remain pending confirmation.
+**Project status:** Days 0–21 are implemented and completed. Day 21 full test suite, lint, and production build validation passed.
 
 **Latest confirmed validation:**
 
-- Full test suite: 182/182 tests passed across 31 test files.
-- `npm run lint` — Pending confirmation for Day 20.
-- `npm run build` — Pending confirmation for Day 20.
-- Day 19 commit `f22cf79` — Pushed successfully to `origin/main`.
+- Day 20 full test suite: 182/182 tests passed across 31 test files.
+- Day 20 lint and build: Passed.
+- Day 21 targeted ExplorePage tests: 11/11 passed.
+- Day 21 full test suite: 207/207 tests passed across 35 test files.
+- Day 21 `npm run lint`: Passed.
+- Day 21 `npm run build`: Passed.
+- Vite chunk-size warning (>500 kB after minification): Build completed successfully; optimization deferred.
+
+**Git status:**
+
+- Day 20 commits were pushed successfully.
+- Day 21 implementation and validation are completed.
+- Day 21 commit and push: Pending.
 
 **Important remaining API limitations:**
 
@@ -3000,6 +3209,7 @@ The following improvements were identified during the project review. They are r
 - The complete User Profile response for a different user has not yet been manually verified.
 - No `bio` field was present in the tested profile responses.
 - No dedicated Followers / Following list endpoint was found in the authoritative Postman collection.
-- Follow Suggestions / Explore functionality is planned for Day 21.
+- Additional Follow Suggestions pagination behavior has not been verified.
+- No verified user-search or trending endpoint is available in the current API collection.
 
 **API source rule:** Continue using only the authoritative `Route Academy - Route Posts API` Postman collection and user-tested Postman responses. Do not invent undocumented endpoints, parameters, request bodies, response shapes, pagination behavior, or authorization behavior.
