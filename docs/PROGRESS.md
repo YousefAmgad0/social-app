@@ -2861,244 +2861,272 @@ Coverage includes service arguments, query invalidation, error handling, Follow 
 
 ---
 
-## Day 21 — Explore Page & Follow Suggestions
+# Social App — Project Progress
+
+## Day 22 — Notifications, Unread Count & Polling
 
 **Status:** Completed. Full test suite, lint, and production build passed.
 
-Implemented an Explore page containing Suggested People and Explore Posts sections. Reused existing post feed functionality and extracted a reusable Follow button component.
+Implemented Notifications API integration, unread notification count, background polling, and an unread indicator in the application topbar.
 
 ### 1. API Verification
 
-Verified the Follow Suggestions endpoint using the authoritative Route Posts API collection and user-tested Postman responses.
+Verified the Notifications endpoints using the authoritative Route Posts API collection and user-tested Postman responses.
 
-**Get Follow Suggestions:**
+**Get Notifications:**
 
 ```http
-GET /users/suggestions?limit=10
+GET /notifications?unread=false&page=1&limit=10
 ```
 
-- Authentication follows the existing API authentication setup.
-- The request uses the `limit` query parameter.
-- The implementation requests the first 10 suggestions.
+**Get Unread Count:**
 
-The response contains:
+```http
+GET /notifications/unread-count
+```
 
-- `data.suggestions`
+Both endpoints use the existing Bearer authentication setup.
+
+The tested Notifications response contains:
+
+- `data.notifications`
+- `meta.feedMode`
 - `meta.pagination`
 
-Suggestion fields used by the implementation:
+Notification fields used by the implementation:
 
 - `_id`
-- `name`
-- `username`
-- `photo`
-- `mutualFollowersCount`
-- `followersCount`
+- `recipient`
+- `actor`
+- `type`
+- `entityType`
+- `entityId`
+- `isRead`
+- `createdAt`
+- `entity`
 
-**Important pagination decision:**
+The Unread Count response contains:
 
-- The API response contains pagination metadata.
-- Additional suggestion-page behavior was not verified.
-- No Load More functionality was implemented for suggestions.
-- The implementation requests only the first 10 suggestions.
+- `data.unreadCount`
 
-No undocumented search or trending endpoints were introduced.
+**Important API decisions:**
 
-### 2. TypeScript Types, Query Keys & API Service
+- The notifications list uses `unread=false`, `page=1`, and `limit=10` for its initial request.
+- The unread count comes from its dedicated endpoint, not by counting notifications from the current page.
+- Notification `type` remains a string because only the tested value `like_post` was observed.
+- `entity.topComment` uses `unknown` because its complete response shape has not been verified.
+- Additional notification page behavior is handled through the returned `nextPage` metadata.
+- The API's actual last-page `nextPage: null` behavior has not been independently verified; the implementation's test covers this using a mocked response.
 
-Updated:
+No undocumented endpoints or request parameters were introduced.
 
-- `src/features/profiles/types/profile.types.ts`
-- `src/features/profiles/queryKeys.ts`
-- `src/features/profiles/services/profilesService.ts`
+### 2. TypeScript Types
+
+Created:
+
+- `src/features/notifications/types/notification.types.ts`
 
 Added dedicated types:
 
-- `FollowSuggestion`
-- `FollowSuggestionsPagination`
-- `FollowSuggestionsResponse`
+- `NotificationUser`
+- `NotificationEntity`
+- `Notification`
+- `NotificationsPagination`
+- `NotificationsResponse`
+- `UnreadCountResponse`
 
-Added the query key:
+The types reflect the fields observed in the user-tested API responses. Unverified nested response shapes were not invented.
 
-- `profileQueryKeys.suggestions(limit)`
-
-Added the service:
-
-- `getFollowSuggestions(limit)`
-
-The service requests `/users/suggestions` with the `limit` query parameter and returns the typed response.
-
-### 3. Follow Suggestions Query Hook
+### 3. Query Keys
 
 Created:
 
-- `src/features/profiles/hooks/useFollowSuggestions.ts`
+- `src/features/notifications/queryKeys.ts`
 
-Implemented the suggestions query using TanStack Query's `useQuery`.
+Added dedicated notification query keys:
+
+- `notificationsQueryKeys.all`
+- `notificationsQueryKeys.lists()`
+- `notificationsQueryKeys.list(unread)`
+- `notificationsQueryKeys.unreadCount()`
+
+The query-key structure supports identifying all notification queries, individual list variants, and the unread count query independently.
+
+### 4. Notifications API Service
+
+Created:
+
+- `src/features/notifications/services/notificationsService.ts`
+
+Implemented:
+
+- `getNotifications({ page, limit })`
+- `getUnreadCount()`
+
+The service uses the existing Axios instance and returns typed API responses.
+
+Added service tests covering:
+
+- The notifications endpoint and its query parameters.
+- The unread-count endpoint.
+
+### 5. Notifications Infinite Query
+
+Created:
+
+- `src/features/notifications/hooks/useNotifications.ts`
+
+Implemented the notifications list using TanStack Query's `useInfiniteQuery`.
 
 The hook:
 
-- Uses the dedicated suggestions query key.
-- Requests the first 10 suggestions.
-- Uses the existing profiles service.
-- Exposes the standard query states for loading, errors, and successful data.
+- Uses `notificationsQueryKeys.list(false)`.
+- Starts from page 1.
+- Requests 10 notifications per page.
+- Reads `nextPage` from the API pagination metadata.
+- Stops requesting additional pages when `nextPage` is `null` or `undefined`.
 
-Added automated tests covering successful responses and request failures.
+Added automated tests covering:
 
-### 4. Reusable Follow Button
+- Fetching the first page.
+- Fetching the next page.
+- Handling the absence of another page.
 
-Created:
-
-- `src/features/profiles/components/FollowButton.tsx`
-
-Extracted the Follow button from `ProfileHeader` into a reusable component.
-
-The component accepts:
-
-- `userName`
-- `isFollowing`
-- `isPending`
-- `onToggle`
-
-It supports:
-
-- Follow / Following labels.
-- Accessible `aria-pressed` state.
-- An accessible label containing the target user's name.
-- Disabled state while a follow request is pending.
-- A waiting label during the request.
-
-Updated:
-
-- `src/features/profiles/components/ProfileHeader.tsx`
-
-Replaced its inline Follow button implementation with the reusable `FollowButton`.
-
-The existing User Profile behavior was preserved.
-
-### 5. Follow Mutation & Cache Synchronization
-
-Updated:
-
-- `src/features/profiles/hooks/useFollowUser.ts`
-
-Extended the existing Follow mutation to support the Explore suggestions workflow.
-
-After a successful Follow operation:
-
-- Removes the followed user from the suggestions cache when the response confirms `following: true`.
-- Invalidates the suggestions query.
-- Invalidates the selected user's profile query.
-- Invalidates the current user's profile query.
-- Invalidates the following feed query.
-
-The invalidations are coordinated using `Promise.all`.
-
-No Optimistic Updates were introduced.
-
-Mutation failures continue to display an error toast.
-
-Added tests covering the updated mutation behavior.
-
-### 6. Follow Suggestions List
+### 6. Unread Count & Polling
 
 Created:
 
-- `src/features/profiles/components/FollowSuggestionsList.tsx`
+- `src/features/notifications/hooks/useUnreadCount.ts`
 
-Implemented the reusable suggestions list.
+Implemented the unread count query using TanStack Query's `useQuery`.
 
-Each suggestion displays:
+The hook:
 
-- Profile photo.
-- Name.
-- Username.
-- Mutual followers information.
-- Follow button.
+- Uses `notificationsQueryKeys.unreadCount()`.
+- Calls the dedicated unread-count service.
+- Runs only when the authentication status is `authenticated`.
+- Refetches every 30 seconds.
+- Uses `refetchIntervalInBackground: false` to avoid polling while the browser tab is in the background.
 
-Each user links to their profile using `/users/:id`.
+No WebSocket or push-notification implementation was introduced because no such API behavior is documented in the authoritative collection.
 
-The component also handles the empty suggestions state and reuses the shared `FollowButton`.
+Added automated tests covering:
 
-Added automated tests covering rendering, user links, Follow interactions, and empty state behavior.
+- Preventing requests when the user is not authenticated.
+- Fetching the unread count when authenticated.
+- Refetching every 30 seconds.
 
-### 7. Explore Page
+### 7. Topbar Unread Indicator
 
 Updated:
 
-- `src/features/posts/pages/ExplorePage.tsx`
+- `src/layouts/components/AppTopbar.tsx`
+- `src/layouts/components/AppTopbar.test.tsx`
 
-Implemented the Explore page with two sections:
+Integrated `useUnreadCount` into the application topbar.
 
-**Suggested People**
+The notification bell:
 
-- Loads suggestions through `useFollowSuggestions`.
-- Displays loading, error, retry, and empty states.
-- Uses `FollowSuggestionsList`.
-- Integrates the existing `useFollowUser` mutation.
-- Prevents repeated Follow requests while a mutation is pending.
+- Displays no badge when the unread count is zero.
+- Displays the unread count when it is greater than zero.
+- Displays `99+` when the count exceeds 99.
+- Provides an accessible label describing the unread notification count.
+- Uses `aria-live="polite"` and `aria-atomic="true"` for accessible count updates.
 
-**Explore Posts**
+The bell remains non-interactive in Day 22. Dropdown and notification navigation functionality are intentionally deferred to Day 23.
 
-- Reuses `useGetPosts({ source: 'all' })`.
-- Reuses the existing `PostList` and `PostCard` components.
-- Displays existing post loading skeletons.
-- Handles loading, error, retry, and empty states.
-- Supports Load More using the existing infinite-query pagination.
-- Passes the current user's ID to `PostList` to preserve existing post ownership behavior.
+Added tests covering:
 
-No duplicate posts API service or pagination implementation was introduced.
+- Hiding the badge when the count is zero.
+- Displaying the unread count.
+- Displaying `99+` for counts above 99.
 
-### 8. Scope & Deferred Decisions
+### 8. Logout & Notification Cache Cleanup
 
-The following decisions were kept intentionally:
+Updated:
 
-- Explore contains Suggested People and Explore Posts only.
-- Suggestions are limited to the first 10 results.
-- No suggestions Load More was implemented because additional page behavior was not verified.
-- No user search or trending functionality was added because the required endpoints are not documented in the authoritative collection.
-- No new Home sidebar functionality was introduced.
-- Existing post feed and pagination logic were reused.
-- The reusable Follow button is shared between Profile Header and Suggested People.
+- `src/features/auth/hooks/useLogout.ts`
+
+Updated logout behavior to remove cached notification queries using:
+
+```ts
+queryClient.removeQueries({
+  queryKey: notificationsQueryKeys.all,
+})
+```
+
+This prevents notification data belonging to the previous authenticated user from remaining in the query cache after logout.
+
+The existing authentication session cleanup and navigation behavior are preserved.
+
+Created:
+
+- `src/features/auth/hooks/useLogout.test.tsx`
+
+Added a test covering:
+
+- Removing the authentication session query.
+- Removing all notification queries.
+- Removing the stored token.
+- Updating the authentication status.
+- Navigating to the login page.
+
+### 9. Scope & Deferred Decisions
+
+Day 22 includes:
+
+- Notifications API integration.
+- Notifications infinite-query setup.
+- Unread count integration.
+- 30-second polling.
+- Topbar unread indicator.
+- Notification cache cleanup on logout.
+
+The following features are intentionally deferred to Day 23:
+
+- Mark Notification as Read.
+- Mark All Notifications as Read.
+- Notifications Dropdown.
+- Notifications Page.
+- Navigation from a notification to its related post.
+
+Additional decisions:
+
+- The unread count is retrieved from the dedicated endpoint.
+- No WebSocket or push-notification functionality was added.
 - No new dependencies were introduced.
+- The notification bell remains non-interactive until the next milestone.
 
-### 9. Automated Tests & Final Validation
+### 10. Automated Tests & Final Validation
 
 Added or updated tests for:
 
-- `useFollowSuggestions`
-- `FollowButton`
-- `FollowSuggestionsList`
-- `useFollowUser`
-- `ExplorePage`
-
-ExplorePage tests cover:
-
-- Rendering the Explore heading and both sections.
-- Suggestions loading state.
-- Suggestions error and retry.
-- Rendering suggested users and following the selected user.
-- Posts loading state.
-- Posts error and retry.
-- Empty posts state.
-- Rendering posts successfully.
-- Fetching the next page.
-- Disabling Load More while fetching.
-- Preventing repeated Follow mutation calls while pending.
+- `notificationsService`
+- `useNotifications`
+- `useUnreadCount`
+- `AppTopbar`
+- `useLogout`
 
 **Final validation:**
 
-- `npm run test:run` — Passed (207/207 tests across 35 test files).
+- `npm run test:run` — Passed (219/219 tests across 39 test files).
 - `npm run lint` — Passed.
 - `npm run build` — Passed.
 
 **Build note:**
 
-Vite reported a chunk-size warning because the generated JavaScript bundle exceeds 500 kB after minification. The production build completed successfully. Bundle optimization and code splitting remain deferred.
+Vite reported a chunk-size warning because the generated JavaScript bundle exceeds 500 kB after minification.
 
-**Test command note:**
+Latest generated bundle:
 
-An initial attempt used `npm run run:test`, which is not a configured script. The correct command, `npm run test:run`, completed successfully.
+- JavaScript: 648.30 kB.
+- Gzipped JavaScript: 190.03 kB.
+
+The production build completed successfully. Bundle optimization and code splitting remain deferred.
+
+**Testing note:**
+
+The full automated test suite passed. Manual browser testing of the notification indicator and polling behavior has not yet been confirmed.
 
 ---
 
@@ -3108,13 +3136,13 @@ The following items are intentionally postponed:
 
 - Bundle optimization and code splitting.
 - Any refresh-token implementation unless supported by the API documentation.
-- Notifications functionality.
 - Dedicated Followers / Following list pages — pending a verified API endpoint.
 - User Posts pagination — pending verified backend pagination behavior.
 - Bio display — pending a confirmed API field.
 - Reply editing, deletion, and Like functionality, pending verified API endpoints.
 - Viewing users who liked a comment, unless a verified API endpoint becomes available.
 - Native Web Share API integration (`navigator.share`), if needed in the future.
+- Notifications Dropdown, Notifications Page, Mark as Read, Mark All as Read, and notification-to-post navigation — planned for Day 23.
 
 **Optimistic Like / Unlike (Optional / Deferred):**
 
@@ -3140,6 +3168,7 @@ The following improvements were identified during the project review. They are r
 - Continue reviewing mutation hook tests whenever new mutation behavior is introduced.
 - Add manual testing with a different user account for User Profile.
 - Add further integration tests for Explore and Follow Suggestions if new behavior is introduced.
+- Add manual browser testing for Notifications, including polling and unread badge updates.
 
 ### P2 — Maintainability & Consistency
 
@@ -3182,10 +3211,11 @@ The following improvements were identified during the project review. They are r
 | Day 19 | My Profile, User Profile & User Posts                         | Completed |
 | Day 20 | Follow / Unfollow & Profile Counts                            | Completed |
 | Day 21 | Explore Page & Follow Suggestions                             | Completed |
+| Day 22 | Notifications, Unread Count & Polling                         | Completed |
 
-**Latest milestone:** Day 21 — Explore Page & Follow Suggestions.
+**Latest milestone:** Day 22 — Notifications, Unread Count & Polling.
 
-**Project status:** Days 0–21 are implemented and completed. Day 21 full test suite, lint, and production build validation passed.
+**Project status:** Days 0–22 are implemented and completed. Day 22 full test suite, lint, and production build validation passed.
 
 **Latest confirmed validation:**
 
@@ -3193,15 +3223,18 @@ The following improvements were identified during the project review. They are r
 - Day 20 lint and build: Passed.
 - Day 21 targeted ExplorePage tests: 11/11 passed.
 - Day 21 full test suite: 207/207 tests passed across 35 test files.
-- Day 21 `npm run lint`: Passed.
-- Day 21 `npm run build`: Passed.
+- Day 21 lint and build: Passed.
+- Day 22 full test suite: 219/219 tests passed across 39 test files.
+- Day 22 lint: Passed.
+- Day 22 production build: Passed.
 - Vite chunk-size warning (>500 kB after minification): Build completed successfully; optimization deferred.
 
 **Git status:**
 
 - Day 20 commits were pushed successfully.
-- Day 21 implementation and validation are completed.
-- Day 21 commit and push: Pending.
+- Day 21 implementation and validation are completed; commit and push were pending in the previous recorded status.
+- Day 22 implementation and validation are completed.
+- Day 22 commit and push status: Not yet confirmed.
 
 **Important remaining API limitations:**
 
@@ -3211,5 +3244,6 @@ The following improvements were identified during the project review. They are r
 - No dedicated Followers / Following list endpoint was found in the authoritative Postman collection.
 - Additional Follow Suggestions pagination behavior has not been verified.
 - No verified user-search or trending endpoint is available in the current API collection.
+- The actual last-page `nextPage: null` behavior for Notifications has not been independently verified.
 
 **API source rule:** Continue using only the authoritative `Route Academy - Route Posts API` Postman collection and user-tested Postman responses. Do not invent undocumented endpoints, parameters, request bodies, response shapes, pagination behavior, or authorization behavior.

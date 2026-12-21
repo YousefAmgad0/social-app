@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react'
 import {
   Link,
@@ -19,6 +20,7 @@ import {
 import { useAppDispatch, useAppSelector } from '@/app/store/hooks'
 import { toggleSidebar, toggleTheme } from '@/app/store/uiSlice'
 import { useLogout } from '@/features/auth/hooks/useLogout'
+import { useUnreadCount } from '@/features/notifications/hooks/useUnreadCount'
 import type { ProfileUser } from '@/features/auth/types/auth.types'
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue'
 
@@ -109,6 +111,9 @@ function AppTopbar({ user }: AppTopbarProps) {
   const isSidebarOpen = useAppSelector((state) => state.ui.isSidebarOpen)
 
   const { logout } = useLogout()
+  const { data: unreadCountData } = useUnreadCount()
+  const unreadCount = unreadCountData?.data.unreadCount ?? 0
+
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false)
 
   const location = useLocation()
@@ -150,11 +155,30 @@ function AppTopbar({ user }: AppTopbarProps) {
 
       <div className="flex items-center gap-2">
         <span
-          aria-label="Notifications"
-          title="Notifications"
-          className="rounded-lg p-2 text-slate-500 dark:text-slate-300"
+          aria-label={
+            unreadCount > 0
+              ? `${unreadCount} unread notifications`
+              : 'Notifications'
+          }
+          aria-live="polite"
+          aria-atomic="true"
+          title={
+            unreadCount > 0
+              ? `${unreadCount} unread notifications`
+              : 'Notifications'
+          }
+          className="relative inline-flex rounded-lg p-2 text-slate-500 dark:text-slate-300"
         >
           <Bell size={20} aria-hidden="true" />
+
+          {unreadCount > 0 && (
+            <span
+              aria-hidden="true"
+              className="absolute -right-0.5 -top-0.5 flex min-w-4 items-center justify-center rounded-full bg-red-500 px-1 py-0.5 text-[10px] font-bold leading-none text-white"
+            >
+              {unreadCount > 99 ? '99+' : unreadCount}
+            </span>
+          )}
         </span>
 
         <div className="relative">
