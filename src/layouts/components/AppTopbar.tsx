@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from 'react'
 import {
   Link,
@@ -122,6 +121,9 @@ function AppTopbar({ user }: AppTopbarProps) {
   const bellButtonRef = useRef<HTMLButtonElement>(null)
   const notificationsDropdownRef = useRef<HTMLDivElement>(null)
 
+  const profileButtonRef = useRef<HTMLButtonElement>(null)
+  const profileMenuRef = useRef<HTMLDivElement>(null)
+
   const notificationsQuery = useNotifications(isNotificationsOpen)
 
   const notifications =
@@ -133,24 +135,45 @@ function AppTopbar({ user }: AppTopbarProps) {
   const navigate = useNavigate()
 
   useEffect(() => {
-    if (!isNotificationsOpen) {
+    if (!isNotificationsOpen && !isProfileMenuOpen) {
       return
     }
 
     function handleOutsideClick(event: PointerEvent) {
-      if (
-        event.target instanceof Node &&
+      if (!(event.target instanceof Node)) {
+        return
+      }
+
+      const isOutsideNotifications =
         !notificationsDropdownRef.current?.contains(event.target) &&
         !bellButtonRef.current?.contains(event.target)
-      ) {
+
+      const isOutsideProfileMenu =
+        !profileMenuRef.current?.contains(event.target) &&
+        !profileButtonRef.current?.contains(event.target)
+
+      if (isOutsideNotifications) {
         setIsNotificationsOpen(false)
+      }
+
+      if (isOutsideProfileMenu) {
+        setIsProfileMenuOpen(false)
       }
     }
 
     function handleEscape(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
+      if (event.key !== 'Escape') {
+        return
+      }
+
+      if (isNotificationsOpen) {
         setIsNotificationsOpen(false)
         bellButtonRef.current?.focus()
+      }
+
+      if (isProfileMenuOpen) {
+        setIsProfileMenuOpen(false)
+        profileButtonRef.current?.focus()
       }
     }
 
@@ -161,8 +184,7 @@ function AppTopbar({ user }: AppTopbarProps) {
       document.removeEventListener('pointerdown', handleOutsideClick)
       document.removeEventListener('keydown', handleEscape)
     }
-  }, [isNotificationsOpen])
-
+  }, [isNotificationsOpen, isProfileMenuOpen])
   function handleLogout() {
     setIsProfileMenuOpen(false)
     logout()
@@ -206,9 +228,7 @@ function AppTopbar({ user }: AppTopbarProps) {
           <button
             ref={bellButtonRef}
             type="button"
-            onClick={() =>
-              setIsNotificationsOpen((open) => !open)
-            }
+            onClick={() => setIsNotificationsOpen((open) => !open)}
             aria-label={
               unreadCount > 0
                 ? `${unreadCount} unread notifications`
@@ -318,6 +338,7 @@ function AppTopbar({ user }: AppTopbarProps) {
         <div className="relative">
           <button
             type="button"
+            ref={profileButtonRef}
             onClick={() => setIsProfileMenuOpen((open) => !open)}
             aria-label="Open profile menu"
             aria-haspopup="true"
@@ -343,6 +364,7 @@ function AppTopbar({ user }: AppTopbarProps) {
 
           {isProfileMenuOpen && (
             <div
+              ref={profileMenuRef}
               role="menu"
               aria-label="Profile menu"
               className="absolute right-0 top-12 z-50 w-56 rounded-xl border border-slate-200 bg-white p-2 shadow-xl dark:border-slate-700 dark:bg-slate-900"
