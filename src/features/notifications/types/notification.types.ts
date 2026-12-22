@@ -25,6 +25,7 @@ export interface Notification {
   entityType: string
   entityId: string
   isRead: boolean
+  readAt?: string
   createdAt: string
   entity: NotificationEntity
 }
@@ -34,7 +35,7 @@ export interface NotificationsPagination {
   limit: number
   total: number
   numberOfPages: number
-  nextPage: number | null
+  nextPage?: number | null
 }
 
 export interface NotificationsResponse {
@@ -54,5 +55,21 @@ export interface UnreadCountResponse {
   message: string
   data: {
     unreadCount: number
+  }
+}
+
+export interface MarkNotificationAsReadResponse {
+  success: boolean
+  message: string
+  data: {
+    notification: Notification
+  }
+}
+
+export interface MarkAllNotificationsAsReadResponse {
+  success: boolean
+  message: string
+  data: {
+    modifiedCount: number
   }
 }

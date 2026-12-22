@@ -1,12 +1,20 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import AppTopbar from '@/layouts/components/AppTopbar'
 import { useUnreadCount } from '@/features/notifications/hooks/useUnreadCount'
+import { useNotifications } from '@/features/notifications/hooks/useNotifications'
+import type { Notification } from '@/features/notifications/types/notification.types'
 
 const mockDispatch = vi.fn()
 const mockLogout = vi.fn()
+const mockUseNotifications = vi.hoisted(() => vi.fn())
+
+vi.mock('@/features/notifications/hooks/useNotifications', () => ({
+  useNotifications: mockUseNotifications,
+}))
 
 vi.mock('@/app/store/hooks', () => ({
   useAppDispatch: () => mockDispatch,
@@ -23,10 +31,15 @@ vi.mock('@/app/store/hooks', () => ({
     }),
 }))
 
-vi.mock('@/app/store/uiSlice', () => ({
-  toggleSidebar: vi.fn(),
-  toggleTheme: vi.fn(),
-}))
+vi.mock('@/app/store/uiSlice', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/app/store/uiSlice')>()
+
+  return {
+    ...actual,
+    toggleSidebar: vi.fn(),
+    toggleTheme: vi.fn(),
+  }
+})
 
 vi.mock('@/features/auth/hooks/useLogout', () => ({
   useLogout: () => ({
@@ -39,6 +52,78 @@ vi.mock('@/features/notifications/hooks/useUnreadCount', () => ({
 }))
 
 const mockedUseUnreadCount = vi.mocked(useUnreadCount)
+
+const notificationFixture: Notification = {
+  _id: 'notification-1',
+  recipient: {
+    _id: 'user-1',
+    name: 'Yousef',
+    photo: 'https://example.com/yousef.jpg',
+  },
+  actor: {
+    _id: 'user-2',
+    name: 'Sara Ahmed',
+    photo: 'https://example.com/sara.jpg',
+  },
+  type: 'like_post',
+  entityType: 'post',
+  entityId: 'post-1',
+  isRead: false,
+  createdAt: '2026-12-20T10:00:00.000Z',
+  entity: {
+    _id: 'post-1',
+    id: 'post-1',
+    image: 'https://example.com/post.jpg',
+    body: 'My first post',
+    user: 'user-1',
+    commentsCount: 0,
+    topComment: null,
+    sharesCount: 0,
+    likesCount: 1,
+    isShare: false,
+  },
+}
+
+const mockedUseNotifications = vi.mocked(useNotifications)
+
+function setNotifications(notifications: Notification[] = []) {
+  mockedUseNotifications.mockReturnValue({
+    data: {
+      pages: [
+        {
+          data: {
+            notifications,
+          },
+        },
+      ],
+      pageParams: [1],
+    },
+    isPending: false,
+    isError: false,
+    refetch: vi.fn(),
+  } as unknown as ReturnType<typeof useNotifications>)
+}
+function setNotificationsLoading() {
+  mockedUseNotifications.mockReturnValue({
+    data: undefined,
+    isPending: true,
+    isError: false,
+    refetch: vi.fn(),
+  } as unknown as ReturnType<typeof useNotifications>)
+}
+
+function setNotificationsError() {
+  const refetch = vi.fn()
+
+  mockedUseNotifications.mockReturnValue({
+    data: undefined,
+    isPending: false,
+    isError: true,
+    refetch,
+  } as unknown as ReturnType<typeof useNotifications>)
+
+  return refetch
+}
 
 function setUnreadCount(count: number) {
   mockedUseUnreadCount.mockReturnValue({
@@ -62,20 +147,30 @@ function LocationDisplay() {
 }
 
 function renderAppTopbar(initialEntry = '/') {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: {
+        retry: false,
+      },
+    },
+  })
+
   return render(
-    <MemoryRouter initialEntries={[initialEntry]}>
-      <Routes>
-        <Route
-          path="*"
-          element={
-            <>
-              <AppTopbar />
-              <LocationDisplay />
-            </>
-          }
-        />
-      </Routes>
-    </MemoryRouter>,
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={[initialEntry]}>
+        <Routes>
+          <Route
+            path="*"
+            element={
+              <>
+                <AppTopbar />
+                <LocationDisplay />
+              </>
+            }
+          />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
   )
 }
 
@@ -83,6 +178,7 @@ describe('AppTopbar', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     setUnreadCount(0)
+    setNotifications()
   })
 
   it('renders the search input', () => {
@@ -158,7 +254,6 @@ describe('AppTopbar', () => {
     renderAppTopbar()
 
     expect(screen.getByLabelText('5 unread notifications')).toBeInTheDocument()
-
     expect(screen.getByText('5')).toBeInTheDocument()
   })
 
@@ -172,5 +267,181 @@ describe('AppTopbar', () => {
     ).toBeInTheDocument()
 
     expect(screen.getByText('99+')).toBeInTheDocument()
+  })
+
+  it('opens the notifications dropdown when clicking the bell', () => {
+    renderAppTopbar()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Notifications' }))
+
+    expect(
+      screen.getByRole('heading', { name: 'Notifications' }),
+    ).toBeInTheDocument()
+
+    expect(
+      screen.getByRole('button', { name: 'Notifications' }),
+    ).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('closes the notifications dropdown when clicking the bell again', () => {
+    renderAppTopbar()
+
+    const bellButton = screen.getByRole('button', { name: 'Notifications' })
+
+    fireEvent.click(bellButton)
+
+    expect(
+      screen.getByRole('heading', { name: 'Notifications' }),
+    ).toBeInTheDocument()
+
+    fireEvent.click(bellButton)
+
+    expect(
+      screen.queryByRole('heading', { name: 'Notifications' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('displays notifications in the dropdown', () => {
+    setNotifications([notificationFixture])
+
+    renderAppTopbar()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Notifications' }))
+
+    expect(screen.getByText('Sara Ahmed')).toBeInTheDocument()
+    expect(screen.getByText('liked your post')).toBeInTheDocument()
+  })
+  it('displays a loading state while fetching notifications', () => {
+    setNotificationsLoading()
+
+    renderAppTopbar()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Notifications' }))
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Loading notifications...',
+    )
+  })
+
+  it('displays an error state when fetching notifications fails', () => {
+    setNotificationsError()
+
+    renderAppTopbar()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Notifications' }))
+
+    expect(
+      screen.getByText('Failed to load notifications.'),
+    ).toBeInTheDocument()
+
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
+  })
+
+  it('displays an empty state when there are no notifications', () => {
+    setNotifications([])
+
+    renderAppTopbar()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Notifications' }))
+
+    expect(screen.getByText('No notifications yet.')).toBeInTheDocument()
+  })
+  it('retries fetching notifications when clicking Retry', () => {
+    const refetch = setNotificationsError()
+
+    renderAppTopbar()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Notifications' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+
+    expect(refetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('closes the dropdown and restores focus to the bell when pressing Escape', () => {
+    renderAppTopbar()
+
+    const bellButton = screen.getByRole('button', { name: 'Notifications' })
+
+    fireEvent.click(bellButton)
+
+    expect(
+      screen.getByRole('heading', { name: 'Notifications' }),
+    ).toBeInTheDocument()
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+
+    expect(
+      screen.queryByRole('heading', { name: 'Notifications' }),
+    ).not.toBeInTheDocument()
+
+    expect(bellButton).toHaveFocus()
+  })
+
+  it('closes the dropdown when clicking outside it', () => {
+    renderAppTopbar()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Notifications' }))
+
+    expect(
+      screen.getByRole('heading', { name: 'Notifications' }),
+    ).toBeInTheDocument()
+
+    fireEvent.pointerDown(document.body)
+
+    expect(
+      screen.queryByRole('heading', { name: 'Notifications' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('navigates to notifications page and closes the dropdown when clicking View all', async () => {
+    renderAppTopbar()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Notifications' }))
+
+    fireEvent.click(
+      screen.getByRole('link', { name: 'View all notifications' }),
+    )
+
+    await waitFor(() => {
+      expect(screen.getByTestId('current-location')).toHaveTextContent(
+        '/notifications',
+      )
+    })
+
+    expect(
+      screen.queryByRole('heading', { name: 'Notifications' }),
+    ).not.toBeInTheDocument()
+  })
+  it('fetches notifications only when the dropdown is open', () => {
+    renderAppTopbar()
+
+    expect(mockedUseNotifications).toHaveBeenCalledWith(false)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Notifications' }))
+
+    expect(mockedUseNotifications).toHaveBeenLastCalledWith(true)
+  })
+  it('displays a maximum of five notifications', () => {
+    const notifications = Array.from({ length: 6 }, (_, index) => ({
+      ...notificationFixture,
+      _id: `notification-${index + 1}`,
+      actor: {
+        ...notificationFixture.actor,
+        _id: `user-${index + 2}`,
+        name: `Actor ${index + 1}`,
+      },
+    }))
+
+    setNotifications(notifications)
+
+    renderAppTopbar()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Notifications' }))
+
+    for (let index = 1; index <= 5; index++) {
+      expect(screen.getByText(`Actor ${index}`)).toBeInTheDocument()
+    }
+
+    expect(screen.queryByText('Actor 6')).not.toBeInTheDocument()
   })
 })

@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Link,
   useLocation,
@@ -20,8 +20,10 @@ import {
 import { useAppDispatch, useAppSelector } from '@/app/store/hooks'
 import { toggleSidebar, toggleTheme } from '@/app/store/uiSlice'
 import { useLogout } from '@/features/auth/hooks/useLogout'
+import { useNotifications } from '@/features/notifications/hooks/useNotifications'
 import { useUnreadCount } from '@/features/notifications/hooks/useUnreadCount'
 import type { ProfileUser } from '@/features/auth/types/auth.types'
+import NotificationItem from '@/features/notifications/components/NotificationItem'
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue'
 
 interface PostSearchProps {
@@ -115,13 +117,59 @@ function AppTopbar({ user }: AppTopbarProps) {
   const unreadCount = unreadCountData?.data.unreadCount ?? 0
 
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false)
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false)
+
+  const bellButtonRef = useRef<HTMLButtonElement>(null)
+  const notificationsDropdownRef = useRef<HTMLDivElement>(null)
+
+  const notificationsQuery = useNotifications(isNotificationsOpen)
+
+  const notifications =
+    notificationsQuery.data?.pages
+      .flatMap((page) => page.data.notifications)
+      .slice(0, 5) ?? []
 
   const location = useLocation()
   const navigate = useNavigate()
 
+  useEffect(() => {
+    if (!isNotificationsOpen) {
+      return
+    }
+
+    function handleOutsideClick(event: PointerEvent) {
+      if (
+        event.target instanceof Node &&
+        !notificationsDropdownRef.current?.contains(event.target) &&
+        !bellButtonRef.current?.contains(event.target)
+      ) {
+        setIsNotificationsOpen(false)
+      }
+    }
+
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setIsNotificationsOpen(false)
+        bellButtonRef.current?.focus()
+      }
+    }
+
+    document.addEventListener('pointerdown', handleOutsideClick)
+    document.addEventListener('keydown', handleEscape)
+
+    return () => {
+      document.removeEventListener('pointerdown', handleOutsideClick)
+      document.removeEventListener('keydown', handleEscape)
+    }
+  }, [isNotificationsOpen])
+
   function handleLogout() {
     setIsProfileMenuOpen(false)
     logout()
+  }
+
+  function handleNotificationNavigate() {
+    setIsNotificationsOpen(false)
   }
 
   return (
@@ -154,32 +202,118 @@ function AppTopbar({ user }: AppTopbarProps) {
       />
 
       <div className="flex items-center gap-2">
-        <span
-          aria-label={
-            unreadCount > 0
-              ? `${unreadCount} unread notifications`
-              : 'Notifications'
-          }
-          aria-live="polite"
-          aria-atomic="true"
-          title={
-            unreadCount > 0
-              ? `${unreadCount} unread notifications`
-              : 'Notifications'
-          }
-          className="relative inline-flex rounded-lg p-2 text-slate-500 dark:text-slate-300"
-        >
-          <Bell size={20} aria-hidden="true" />
+        <div className="relative">
+          <button
+            ref={bellButtonRef}
+            type="button"
+            onClick={() =>
+              setIsNotificationsOpen((open) => !open)
+            }
+            aria-label={
+              unreadCount > 0
+                ? `${unreadCount} unread notifications`
+                : 'Notifications'
+            }
+            aria-expanded={isNotificationsOpen}
+            aria-controls="notifications-dropdown"
+            title={
+              unreadCount > 0
+                ? `${unreadCount} unread notifications`
+                : 'Notifications'
+            }
+            className="relative rounded-lg p-2 text-slate-500 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-indigo-600 dark:text-slate-300 dark:hover:bg-slate-800"
+          >
+            <Bell size={20} aria-hidden="true" />
 
-          {unreadCount > 0 && (
-            <span
-              aria-hidden="true"
-              className="absolute -right-0.5 -top-0.5 flex min-w-4 items-center justify-center rounded-full bg-red-500 px-1 py-0.5 text-[10px] font-bold leading-none text-white"
+            {unreadCount > 0 && (
+              <span
+                aria-hidden="true"
+                className="absolute -right-0.5 -top-0.5 flex min-w-4 items-center justify-center rounded-full bg-red-500 px-1 py-0.5 text-[10px] font-bold leading-none text-white"
+              >
+                {unreadCount > 99 ? '99+' : unreadCount}
+              </span>
+            )}
+          </button>
+
+          {isNotificationsOpen && (
+            <div
+              ref={notificationsDropdownRef}
+              id="notifications-dropdown"
+              className="absolute right-0 top-12 z-50 w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900"
             >
-              {unreadCount > 99 ? '99+' : unreadCount}
-            </span>
+              <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-slate-700">
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+                  Notifications
+                </h2>
+
+                {unreadCount > 0 && (
+                  <span className="text-xs font-medium text-indigo-600 dark:text-indigo-400">
+                    {unreadCount} unread
+                  </span>
+                )}
+              </div>
+
+              <div className="max-h-[min(28rem,70vh)] overflow-y-auto">
+                {notificationsQuery.isPending && (
+                  <p
+                    role="status"
+                    className="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-400"
+                  >
+                    Loading notifications...
+                  </p>
+                )}
+
+                {notificationsQuery.isError && (
+                  <div className="px-4 py-8 text-center">
+                    <p className="text-sm text-red-600 dark:text-red-400">
+                      Failed to load notifications.
+                    </p>
+
+                    <button
+                      type="button"
+                      onClick={() => notificationsQuery.refetch()}
+                      className="mt-3 rounded-lg px-3 py-2 text-sm font-medium text-indigo-600 hover:bg-indigo-50 focus-visible:outline-2 focus-visible:outline-indigo-600 dark:text-indigo-400 dark:hover:bg-indigo-500/10"
+                    >
+                      Retry
+                    </button>
+                  </div>
+                )}
+
+                {!notificationsQuery.isPending &&
+                  !notificationsQuery.isError &&
+                  notifications.length === 0 && (
+                    <p className="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
+                      No notifications yet.
+                    </p>
+                  )}
+
+                {!notificationsQuery.isPending &&
+                  !notificationsQuery.isError &&
+                  notifications.length > 0 && (
+                    <div>
+                      {notifications.map((notification) => (
+                        <NotificationItem
+                          key={notification._id}
+                          notification={notification}
+                          onNavigate={handleNotificationNavigate}
+                        />
+                      ))}
+                    </div>
+                  )}
+              </div>
+
+              <div className="border-t border-slate-200 p-2 dark:border-slate-700">
+                <Link
+                  to="/notifications"
+                  onClick={handleNotificationNavigate}
+                  className="block rounded-lg px-3 py-2.5 text-center text-sm font-semibold text-indigo-600 hover:bg-indigo-50 focus-visible:outline-2 focus-visible:outline-indigo-600 dark:text-indigo-400 dark:hover:bg-indigo-500/10"
+                >
+                  View all notifications
+                </Link>
+              </div>
+            </div>
           )}
-        </span>
+        </div>
 
         <div className="relative">
           <button

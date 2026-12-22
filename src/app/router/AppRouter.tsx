@@ -18,6 +18,7 @@ import GuestRoute from '@/features/auth/components/GuestRoute'
 import ChangePasswordPage from '@/features/auth/pages/ChangePasswordPage'
 import PostDetailsPage from '@/features/posts/pages/PostDetailsPage'
 import UserProfilePage from '@/features/profiles/pages/UserProfilePage'
+import NotificationsPage from '@/features/notifications/pages/NotificationsPage'
 
 function AppRouter() {
   return (
@@ -31,6 +32,7 @@ function AppRouter() {
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/users/:userId" element={<UserProfilePage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/notifications" element={<NotificationsPage />} />
           <Route
             path="/settings/change-password"
             element={<ChangePasswordPage />}

@@ -2861,7 +2861,92 @@ Coverage includes service arguments, query invalidation, error handling, Follow 
 
 ---
 
-# Social App — Project Progress
+## Day 21 — Explore Page & Follow Suggestions
+
+**Status:** Completed. Tests, lint, and production build passed.
+
+Implemented the Explore page with suggested users to follow and an infinite list of posts from the general feed.
+
+### 1. Explore Posts
+
+Implemented the Explore posts section by reusing the existing posts infrastructure:
+
+- Reused `useGetPosts` with the general feed source.
+- Reused `PostList` and `PostCard`.
+- Preserved the existing infinite pagination behavior.
+- Avoided duplicating feed logic specifically for Explore.
+
+### 2. Follow Suggestions API
+
+Verified the Follow Suggestions endpoint using the authoritative Route Posts API collection and user-tested Postman responses.
+
+**Get Follow Suggestions:**
+
+```http
+GET /users/suggestions?limit=10
+```
+
+The response contains:
+
+- `data.suggestions`
+- `meta.pagination`
+
+The suggestion data used by the implementation includes:
+
+- `_id`
+- `name`
+- `username`
+- `photo`
+- `mutualFollowersCount`
+- `followersCount`
+
+### 3. Follow Suggestions Integration
+
+Implemented the Follow Suggestions feature using dedicated profile types, query keys, API service, and query hook.
+
+The UI displays suggested users and integrates the existing Follow functionality.
+
+After a successful Follow mutation:
+
+- The followed user is removed from the suggestions cache.
+- Relevant profile queries are invalidated.
+- The following feed query is invalidated.
+
+No Optimistic Updates were introduced.
+
+### 4. Important API Decisions
+
+- The initial suggestions request uses `limit=10`.
+- Additional suggestions pagination was not implemented because its behavior was not sufficiently verified.
+- No user-search or trending functionality was introduced because no verified endpoints were available in the authoritative collection.
+- The existing Follow / Unfollow implementation was reused instead of creating duplicate mutation logic.
+
+### 5. Main Implementation Areas
+
+Added or updated:
+
+- Profile types and query keys.
+- Follow Suggestions API service.
+- `useFollowSuggestions`.
+- `FollowButton`.
+- `FollowSuggestionsList`.
+- `ExplorePage`.
+- Existing profile and follow integration where needed.
+
+### 6. Automated Tests & Validation
+
+- ExplorePage targeted tests: 11/11 passed.
+- Full test suite: 207/207 tests passed across 35 test files.
+- `npm run lint` — Passed.
+- `npm run build` — Passed.
+
+**Build note:**
+
+Vite reported a chunk-size warning because the generated JavaScript bundle exceeded 500 kB after minification. The production build completed successfully. Bundle optimization remains deferred.
+
+### 7. Git Status
+
+Day 21 implementation and validation were completed. Commit and push status had not yet been confirmed in the previous project progress record.
 
 ## Day 22 — Notifications, Unread Count & Polling
 
@@ -3142,7 +3227,6 @@ The following items are intentionally postponed:
 - Reply editing, deletion, and Like functionality, pending verified API endpoints.
 - Viewing users who liked a comment, unless a verified API endpoint becomes available.
 - Native Web Share API integration (`navigator.share`), if needed in the future.
-- Notifications Dropdown, Notifications Page, Mark as Read, Mark All as Read, and notification-to-post navigation — planned for Day 23.
 
 **Optimistic Like / Unlike (Optional / Deferred):**
 
@@ -3168,7 +3252,7 @@ The following improvements were identified during the project review. They are r
 - Continue reviewing mutation hook tests whenever new mutation behavior is introduced.
 - Add manual testing with a different user account for User Profile.
 - Add further integration tests for Explore and Follow Suggestions if new behavior is introduced.
-- Add manual browser testing for Notifications, including polling and unread badge updates.
+- Add manual browser testing for Notifications, including dropdown interactions, navigation, and unread badge updates.
 
 ### P2 — Maintainability & Consistency
 
@@ -3212,10 +3296,11 @@ The following improvements were identified during the project review. They are r
 | Day 20 | Follow / Unfollow & Profile Counts                            | Completed |
 | Day 21 | Explore Page & Follow Suggestions                             | Completed |
 | Day 22 | Notifications, Unread Count & Polling                         | Completed |
+| Day 23 | Notification Actions, Dropdown & Notifications Page           | Completed |
 
-**Latest milestone:** Day 22 — Notifications, Unread Count & Polling.
+**Latest milestone:** Day 23 — Notification Actions, Dropdown & Notifications Page.
 
-**Project status:** Days 0–22 are implemented and completed. Day 22 full test suite, lint, and production build validation passed.
+**Project status:** Days 0–23 are implemented and completed. Day 23 full test suite, lint, and production build validation passed.
 
 **Latest confirmed validation:**
 
@@ -3227,14 +3312,17 @@ The following improvements were identified during the project review. They are r
 - Day 22 full test suite: 219/219 tests passed across 39 test files.
 - Day 22 lint: Passed.
 - Day 22 production build: Passed.
+- Day 23 full test suite: 262/262 tests passed across 43 test files.
+- Day 23 lint: Passed.
+- Day 23 production build: Passed.
 - Vite chunk-size warning (>500 kB after minification): Build completed successfully; optimization deferred.
 
 **Git status:**
 
 - Day 20 commits were pushed successfully.
-- Day 21 implementation and validation are completed; commit and push were pending in the previous recorded status.
-- Day 22 implementation and validation are completed.
+- Day 21 commit and push status: Not yet confirmed.
 - Day 22 commit and push status: Not yet confirmed.
+- Day 23 commit and push status: Not yet confirmed.
 
 **Important remaining API limitations:**
 

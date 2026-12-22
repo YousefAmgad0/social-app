@@ -5,7 +5,7 @@ import { getNotifications } from '@/features/notifications/services/notification
 
 const NOTIFICATIONS_PAGE_SIZE = 10
 
-export function useNotifications() {
+export function useNotifications(enabled = true) {
   return useInfiniteQuery({
     queryKey: notificationsQueryKeys.list(false),
 
@@ -19,5 +19,7 @@ export function useNotifications() {
 
     getNextPageParam: (lastPage) =>
       lastPage.meta.pagination.nextPage ?? undefined,
+
+    enabled,
   })
 }
