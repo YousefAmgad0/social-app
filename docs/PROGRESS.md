@@ -3207,7 +3207,7 @@ Latest generated bundle:
 - JavaScript: 648.30 kB.
 - Gzipped JavaScript: 190.03 kB.
 
-The production build completed successfully. Bundle optimization and code splitting remain deferred.
+The production build completed successfully. Further bundle optimization was addressed in Day 24.
 
 **Testing note:**
 
@@ -3215,11 +3215,303 @@ The full automated test suite passed. Manual browser testing of the notification
 
 ---
 
+## Day 23 — Notification Actions, Dropdown & Notifications Page
+
+**Status:** Completed. Full test suite, lint, and production build passed.
+
+Implemented notification actions, a Notifications Dropdown, and a dedicated Notifications Page.
+
+### 1. API Verification
+
+Verified the notification mutation endpoints using the authoritative Route Posts API collection and user-tested Postman responses.
+
+**Mark Notification as Read:**
+
+```http
+PATCH /notifications/:notificationId/read
+```
+
+**Mark All Notifications as Read:**
+
+```http
+PATCH /notifications/read-all
+```
+
+The existing GET endpoints from Day 22 are reused.
+
+No undocumented endpoints or request parameters were introduced.
+
+### 2. Types & Services
+
+Updated:
+
+- `src/features/notifications/types/notification.types.ts`
+- `src/features/notifications/services/notificationsService.ts`
+- `src/features/notifications/services/notificationsService.test.ts`
+
+Added service functionality for:
+
+- Marking an individual notification as read.
+- Marking all notifications as read.
+
+Service tests cover the verified endpoints and their request behavior.
+
+### 3. Notification Mutation Hooks
+
+Added hooks for:
+
+- Marking a notification as read.
+- Marking all notifications as read.
+
+The mutation hooks update the relevant notification queries through invalidation, including the notifications list and unread count.
+
+Mutation errors are handled with user-facing Toast messages.
+
+### 4. Reusable Notification Item
+
+Created a reusable `NotificationItem` component.
+
+It handles notification presentation and navigation.
+
+Navigation behavior:
+
+- Notifications related to posts navigate to the related post.
+- Other supported notifications navigate to the actor's profile.
+
+The implementation does not assume undocumented notification entity types.
+
+### 5. Notifications Dropdown
+
+Implemented the notifications dropdown in the application topbar.
+
+Features include:
+
+- Fetching notifications when the dropdown opens.
+- Displaying up to 5 notifications.
+- Loading, error, and empty states.
+- A View All link to `/notifications`.
+- Marking individual notifications as read.
+- Escape key handling.
+- Outside-click handling.
+- Focus management.
+
+Updated:
+
+- `src/layouts/components/AppTopbar.tsx`
+- `src/layouts/components/AppTopbar.test.tsx`
+
+### 6. Notifications Page
+
+Created the dedicated `/notifications` page.
+
+Features include:
+
+- Infinite Query pagination.
+- Load More functionality.
+- Loading, error, and empty states.
+- Retry behavior for failed next-page requests while preserving already loaded pages.
+- Mark All as Read functionality.
+- Notification timestamps using the semantic `<time>` element.
+
+Updated the application router to include the Notifications Page.
+
+### 7. Automated Tests & Final Validation
+
+Added tests covering:
+
+- Individual notification actions.
+- Mark All as Read.
+- Notification components.
+- Dropdown states and interactions.
+- Notifications Page states.
+- Pagination and next-page retry behavior.
+- Navigation behavior.
+
+**Final validation:**
+
+- `npm run test:run` — Passed (262/262 tests across 43 test files).
+- `npm run lint` — Passed.
+- `npm run build` — Passed.
+
+**Build note:**
+
+The existing Vite chunk-size warning (>500 kB after minification) remained. The production build completed successfully. Code splitting was addressed later in Day 24.
+
+**Git:**
+
+- Commit: `bb4209e feat(notifications): add notification actions and UI`
+- Pushed successfully to `origin/main`.
+- Working tree was clean after the commit.
+
+---
+
+## Day 24 — Performance, Accessibility & Responsive Review
+
+**Status:** In Progress.
+
+The goal of Day 24 is to review and improve the application's performance, accessibility, responsiveness, dark mode, and error handling without changing existing functionality unnecessarily.
+
+Work is divided into small batches. Each batch is reviewed and validated independently.
+
+### 1. Initial Audit
+
+Reviewed the application for:
+
+- Bundle size and route loading.
+- Query invalidation behavior.
+- Image loading and layout stability.
+- Potential unnecessary re-renders.
+- Accessibility and keyboard interactions.
+- Responsive layouts.
+- Dark mode consistency.
+- Error handling and route-level failures.
+
+The initial audit was source-code based. Visual behavior that requires browser testing is identified separately.
+
+### 2. Batch 1 — Route-Level Code Splitting
+
+Updated:
+
+- `src/app/router/AppRouter.tsx`
+
+Implemented:
+
+- Converted all 12 page components to React `lazy()` imports.
+- Added `Suspense` around the application routes.
+- Added an accessible loading fallback using `role="status"` and `aria-live="polite"`.
+- Kept layouts, route guards, and existing route behavior unchanged.
+
+**Build comparison:**
+
+| Metric                 |    Before |     After |
+| ---------------------- | --------: | --------: |
+| Main JavaScript bundle | 657.79 kB | 247.45 kB |
+| Gzipped main bundle    | 191.53 kB |  77.59 kB |
+
+The main entry bundle decreased by approximately 62.4%.
+
+Page code is now split into separate chunks and loaded when needed.
+
+**Validation:**
+
+- `npm run lint` — Passed.
+- `npm run build` — Passed.
+
+### 3. Batch 2 — Query Invalidation Optimization
+
+Updated:
+
+- `src/features/comments/hooks/useCreateComment.ts`
+- `src/features/comments/hooks/useCreateComment.test.tsx`
+
+Replaced broad posts-query invalidation with more targeted invalidation.
+
+After successfully creating a comment, the hook invalidates:
+
+- `postsQueryKeys.comments(postId)`
+- `postsQueryKeys.detail(postId)`
+- `postsQueryKeys.allFeeds()`
+- `profileQueryKeys.allUserPosts()`
+
+This keeps the affected comment list, post details, feeds, and user posts synchronized without invalidating unrelated post queries.
+
+Added tests verifying the service arguments and exact invalidation targets.
+
+**Validation:**
+
+- Targeted tests — Passed (2/2).
+- Full test suite — Passed (264/264 tests across 44 test files).
+
+**Git:**
+
+- Commit: `80b3d56 perf(posts): narrow comment query invalidation`
+- Push status: Not confirmed.
+
+### 4. Batch 3 — Image Performance & Lightbox
+
+Created:
+
+- `src/features/posts/components/ImageLightbox.tsx`
+- `src/features/posts/components/ImageLightbox.test.tsx`
+
+Updated:
+
+- `src/features/posts/components/PostCard.tsx`
+- `src/features/posts/components/CommentCard.tsx`
+- `src/features/posts/components/ReplyCard.tsx`
+- `src/features/posts/components/ReplyCard.test.tsx`
+
+Implemented a reusable image component for post, comment, and reply images.
+
+Image presentation:
+
+- Reserves a 16:9 aspect ratio to reduce layout shifts.
+- Uses a blurred version of the image as the background.
+- Displays the original image using `object-contain`.
+- Uses `loading="lazy"` and `decoding="async"`.
+
+Lightbox functionality:
+
+- Opens the image in a native HTML `<dialog>`.
+- Displays the image at a larger size.
+- Supports closing through the close button, backdrop click, and Escape.
+- Returns focus to the image trigger after closing.
+- Provides accessible labels and dialog title.
+- Uses a 44×44 px close button for a suitable touch target.
+
+Avatar and form-preview behavior was left unchanged.
+
+**Manual browser testing:**
+
+Tested the image display and lightbox behavior at:
+
+- 320px
+- 375px
+- 768px
+- 1024px
+- 1440px
+
+The tested image interactions worked as expected.
+
+**Validation before final cleanup:**
+
+- Full test suite — Passed (268/268 tests across 45 test files).
+- `npm run lint` — Passed.
+- `npm run build` — Passed.
+- `git diff --check` — Passed.
+
+The remaining cleanup includes removing a non-asserting Escape-key test and tidying import formatting, followed by final validation and Git review.
+
+### 5. Remaining Day 24 Work
+
+The following audit areas have not yet been completed:
+
+- Accessibility review across all pages.
+- Responsive review of all 12 pages at the target viewport sizes.
+- Dark mode review and fixes.
+- Route-level ErrorBoundary review.
+- Error handling and session-expiry review.
+- Final review of query invalidation and image behavior.
+- Final Git review and separate commit for Batch 3.
+
+**Important:** The successful manual responsive tests in Batch 3 cover the image/lightbox work only. They do not represent a completed responsive review of all application pages.
+
+### 6. Day 24 Rules
+
+- No new dependencies without approval.
+- Preserve existing application behavior.
+- Work in small, independently validated batches.
+- Run lint, build, and relevant tests after changes.
+- Review changes before committing.
+- No push without explicit agreement.
+
+---
+
 ## 4. Deferred Work
 
 The following items are intentionally postponed:
 
-- Bundle optimization and code splitting.
+- Further bundle optimization, if profiling identifies a need.
 - Any refresh-token implementation unless supported by the API documentation.
 - Dedicated Followers / Following list pages — pending a verified API endpoint.
 - User Posts pagination — pending verified backend pagination behavior.
@@ -3271,36 +3563,37 @@ The following improvements were identified during the project review. They are r
 
 ## 6. Current Project Status
 
-| Day    | Description                                                   | Status    |
-| ------ | ------------------------------------------------------------- | --------- |
-| Day 0  | Project Audit & Planning                                      | Completed |
-| Day 1  | Project Foundation & Authentication Setup                     | Completed |
-| Day 2  | Session Restoration, Protected Routes & Axios Interceptors    | Completed |
-| Day 3  | App Layout, Navigation & Theme Management                     | Completed |
-| Day 4  | Change Password, Profile Photo Upload, Settings & Auth Review | Completed |
-| Day 5  | Home Feed & Posts Listing                                     | Completed |
-| Day 6  | Pagination, Feed Tabs, Refresh & Image Filter                 | Completed |
-| Day 7  | Frontend Search, Sorting & URL State                          | Completed |
-| Day 8  | Create Post, Image Upload & Preview                           | Completed |
-| Day 9  | Edit Post, Delete Post & Confirmation Dialogs                 | Completed |
-| Day 10 | Post Details Page                                             | Completed |
-| Day 11 | Like & Unlike Posts                                           | Completed |
-| Day 12 | View Post Likes & Share Post                                  | Completed |
-| Day 13 | Bookmarks & Saved Posts                                       | Completed |
-| Day 14 | Buffer — Like & Bookmark Review                               | Completed |
-| Day 15 | View Comments, Add Comment & Pagination                       | Completed |
-| Day 16 | Edit Comment & Delete Comment                                 | Completed |
-| Day 17 | Like & Unlike Comment                                         | Completed |
-| Day 18 | View Replies, Add Reply & Reply Image Upload                  | Completed |
-| Day 19 | My Profile, User Profile & User Posts                         | Completed |
-| Day 20 | Follow / Unfollow & Profile Counts                            | Completed |
-| Day 21 | Explore Page & Follow Suggestions                             | Completed |
-| Day 22 | Notifications, Unread Count & Polling                         | Completed |
-| Day 23 | Notification Actions, Dropdown & Notifications Page           | Completed |
+| Day    | Description                                                   | Status      |
+| ------ | ------------------------------------------------------------- | ----------- |
+| Day 0  | Project Audit & Planning                                      | Completed   |
+| Day 1  | Project Foundation & Authentication Setup                     | Completed   |
+| Day 2  | Session Restoration, Protected Routes & Axios Interceptors    | Completed   |
+| Day 3  | App Layout, Navigation & Theme Management                     | Completed   |
+| Day 4  | Change Password, Profile Photo Upload, Settings & Auth Review | Completed   |
+| Day 5  | Home Feed & Posts Listing                                     | Completed   |
+| Day 6  | Pagination, Feed Tabs, Refresh & Image Filter                 | Completed   |
+| Day 7  | Frontend Search, Sorting & URL State                          | Completed   |
+| Day 8  | Create Post, Image Upload & Preview                           | Completed   |
+| Day 9  | Edit Post, Delete Post & Confirmation Dialogs                 | Completed   |
+| Day 10 | Post Details Page                                             | Completed   |
+| Day 11 | Like & Unlike Posts                                           | Completed   |
+| Day 12 | View Post Likes & Share Post                                  | Completed   |
+| Day 13 | Bookmarks & Saved Posts                                       | Completed   |
+| Day 14 | Buffer — Like & Bookmark Review                               | Completed   |
+| Day 15 | View Comments, Add Comment & Pagination                       | Completed   |
+| Day 16 | Edit Comment & Delete Comment                                 | Completed   |
+| Day 17 | Like & Unlike Comment                                         | Completed   |
+| Day 18 | View Replies, Add Reply & Reply Image Upload                  | Completed   |
+| Day 19 | My Profile, User Profile & User Posts                         | Completed   |
+| Day 20 | Follow / Unfollow & Profile Counts                            | Completed   |
+| Day 21 | Explore Page & Follow Suggestions                             | Completed   |
+| Day 22 | Notifications, Unread Count & Polling                         | Completed   |
+| Day 23 | Notification Actions, Dropdown & Notifications Page           | Completed   |
+| Day 24 | Performance, Accessibility & Responsive Review                | In Progress |
 
-**Latest milestone:** Day 23 — Notification Actions, Dropdown & Notifications Page.
+**Latest milestone:** Day 24 — Performance, Accessibility & Responsive Review.
 
-**Project status:** Days 0–23 are implemented and completed. Day 23 full test suite, lint, and production build validation passed.
+**Project status:** Days 0–23 are implemented and completed. Day 24 is currently in progress.
 
 **Latest confirmed validation:**
 
@@ -3315,7 +3608,20 @@ The following improvements were identified during the project review. They are r
 - Day 23 full test suite: 262/262 tests passed across 43 test files.
 - Day 23 lint: Passed.
 - Day 23 production build: Passed.
-- Vite chunk-size warning (>500 kB after minification): Build completed successfully; optimization deferred.
+- Day 24 Batch 1 lint and build: Passed.
+- Day 24 Batch 2 targeted tests: 2/2 passed.
+- Day 24 Batch 2 full test suite: 264/264 tests passed across 44 test files.
+- Day 24 Batch 3 full test suite: 268/268 tests passed across 45 test files.
+- Day 24 Batch 3 lint and build: Passed.
+- Day 24 Batch 3 `git diff --check`: Passed before final cleanup.
+
+**Build notes:**
+
+- Day 22 and Day 23 had a Vite chunk-size warning (>500 kB after minification).
+- Day 24 Batch 1 introduced route-level code splitting.
+- The main JavaScript entry bundle decreased from 657.79 kB to 247.45 kB.
+- The gzipped main entry bundle decreased from 191.53 kB to 77.59 kB.
+- Production builds completed successfully.
 
 **Git status:**
 
@@ -3323,6 +3629,9 @@ The following improvements were identified during the project review. They are r
 - Day 21 commit and push status: Not yet confirmed.
 - Day 22 commit and push status: Not yet confirmed.
 - Day 23 commit and push status: Not yet confirmed.
+- Day 24 Batch 2 commit: `80b3d56 perf(posts): narrow comment query invalidation`.
+- Day 24 Batch 2 push status: Not confirmed.
+- Day 24 Batch 3 commit and push status: Pending final cleanup and review.
 
 **Important remaining API limitations:**
 

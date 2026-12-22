@@ -77,17 +77,26 @@ describe('ReplyCard', () => {
 
     renderReplyCard(replyWithImage)
 
-    expect(screen.getByAltText('Image attached by John Doe')).toHaveAttribute(
-      'src',
-      'https://example.com/reply.jpg',
-    )
+    const openImageButton = screen.getByRole('button', {
+      name: 'Open image: Image attached by John Doe',
+    })
+
+    expect(openImageButton).toBeInTheDocument()
+
+    expect(
+      screen.getByRole('img', {
+        name: 'Image attached by John Doe',
+      }),
+    ).toHaveAttribute('src', 'https://example.com/reply.jpg')
   })
 
   it('does not render an attached image when no image exists', () => {
     renderReplyCard(testReply)
 
     expect(
-      screen.queryByAltText('Image attached by John Doe'),
+      screen.queryByRole('button', {
+        name: 'Open image: Image attached by John Doe',
+      }),
     ).not.toBeInTheDocument()
   })
 })

@@ -1,6 +1,7 @@
-import type { Reply } from '@/features/posts/types/post.types'
 import { Link } from 'react-router-dom'
 
+import ImageLightbox from '@/features/posts/components/ImageLightbox'
+import type { Reply } from '@/features/posts/types/post.types'
 interface ReplyCardProps {
   reply: Reply
 }
@@ -80,11 +81,10 @@ function ReplyCard({ reply }: ReplyCardProps) {
       </p>
 
       {reply.image && (
-        <img
+        <ImageLightbox
           src={reply.image}
           alt={`Image attached by ${author.name}`}
-          loading="lazy"
-          className="mt-3 max-h-[300px] w-full rounded-lg object-cover"
+          className="mt-3 max-h-[300px]"
         />
       )}
     </article>

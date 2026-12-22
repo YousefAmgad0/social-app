@@ -4,17 +4,17 @@ import { toast } from 'sonner'
 
 import ConfirmDialog from '@/features/posts/components/ConfirmDialog'
 import EditPostDialog from '@/features/posts/components/EditPostDialog'
+import ImageLightbox from '@/features/posts/components/ImageLightbox'
 import PostActionsMenu from '@/features/posts/components/PostActionsMenu'
 import PostLikesDialog from '@/features/posts/components/PostLikesDialog'
 import SharePostDialog, {
   type SharePostResult,
 } from '@/features/posts/components/SharePostDialog'
+import { useBookmarkPost } from '@/features/posts/hooks/useBookmarkPost'
 import { useDeletePost } from '@/features/posts/hooks/useDeletePost'
 import { useLikePost } from '@/features/posts/hooks/useLikePost'
-import { useBookmarkPost } from '@/features/posts/hooks/useBookmarkPost'
-import { copyToClipboard } from '@/shared/lib/copyToClipboard'
 import type { Post } from '@/features/posts/types/post.types'
-
+import { copyToClipboard } from '@/shared/lib/copyToClipboard'
 interface PostCardProps {
   post: Post
   currentUserId?: string
@@ -227,11 +227,10 @@ function PostCard({ post, currentUserId, onPostDeleted }: PostCardProps) {
             )}
 
             {post.sharedPost.image && (
-              <img
+              <ImageLightbox
                 src={post.sharedPost.image}
                 alt={`Original post by ${post.sharedPost.user.name}`}
-                loading="lazy"
-                className="max-h-[400px] w-full object-cover"
+                className="mt-0 max-h-[400px]"
               />
             )}
 
@@ -245,11 +244,10 @@ function PostCard({ post, currentUserId, onPostDeleted }: PostCardProps) {
         )}
 
         {post.image && (
-          <img
+          <ImageLightbox
             src={post.image}
             alt={`Post by ${post.user.name}`}
-            loading="lazy"
-            className="mt-4 max-h-[500px] w-full rounded-lg object-cover"
+            className="mt-4 max-h-[500px]"
           />
         )}
 

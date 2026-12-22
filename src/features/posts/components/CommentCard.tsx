@@ -1,15 +1,15 @@
 import { useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import ConfirmDialog from '@/features/posts/components/ConfirmDialog'
 import EditCommentDialog from '@/features/posts/components/EditCommentDialog'
+import ImageLightbox from '@/features/posts/components/ImageLightbox'
 import PostActionsMenu from '@/features/posts/components/PostActionsMenu'
 import RepliesList from '@/features/posts/components/RepliesList'
 import { useDeleteComment } from '@/features/posts/hooks/useDeleteComment'
 import { useLikeComment } from '@/features/posts/hooks/useLikeComment'
 import type { PostComment } from '@/features/posts/types/post.types'
-import { Link } from 'react-router-dom'
-
 interface CommentCardProps {
   comment: PostComment
   postId: string
@@ -151,11 +151,10 @@ function CommentCard({ comment, postId, currentUserId }: CommentCardProps) {
         </p>
 
         {comment.image && (
-          <img
+          <ImageLightbox
             src={comment.image}
             alt={`Image attached by ${author.name}`}
-            loading="lazy"
-            className="mt-3 max-h-[350px] w-full rounded-lg object-cover"
+            className="mt-3 max-h-[350px]"
           />
         )}
 
