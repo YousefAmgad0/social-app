@@ -23,7 +23,10 @@ export function useCreateComment() {
           queryKey: postsQueryKeys.comments(variables.postId),
         }),
         queryClient.invalidateQueries({
-          queryKey: postsQueryKeys.all,
+          queryKey: postsQueryKeys.detail(variables.postId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: postsQueryKeys.allFeeds(),
         }),
         queryClient.invalidateQueries({
           queryKey: profileQueryKeys.allUserPosts(),
