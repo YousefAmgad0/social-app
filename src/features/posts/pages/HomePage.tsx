@@ -1,4 +1,3 @@
-
 import { useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
@@ -11,6 +10,7 @@ import type { PostsSource } from '@/features/posts/types/post.types'
 import CreatePostForm from '@/features/posts/components/CreatePostForm'
 import { authQueryKeys } from '@/features/auth/queryKeys'
 import type { AuthUser } from '@/features/auth/types/auth.types'
+import useDocumentTitle from '@/shared/hooks/useDocumentTitle'
 
 type PostSortOption = 'newest' | 'oldest' | 'most-liked' | 'most-commented'
 
@@ -22,6 +22,7 @@ const sortOptions: { value: PostSortOption; label: string }[] = [
 ]
 
 function HomePage() {
+  useDocumentTitle('Home')
   const [activeTab, setActiveTab] = useState<PostsSource>('all')
   const [hasImage, setHasImage] = useState(false)
   const [searchParams, setSearchParams] = useSearchParams()
@@ -133,9 +134,18 @@ function HomePage() {
 
         <FeedTabs activeTab={activeTab} onTabChange={setActiveTab} />
 
-        {Array.from({ length: 3 }).map((_, index) => (
-          <PostCardSkeleton key={index} />
-        ))}
+        {/* Accessibility: Keep the tab panel available while the feed is loading. */}
+        <div
+          id="feed-panel"
+          role="tabpanel"
+          aria-labelledby={
+            activeTab === 'all' ? 'for-you-tab' : 'following-tab'
+          }
+        >
+          {Array.from({ length: 3 }).map((_, index) => (
+            <PostCardSkeleton key={index} />
+          ))}
+        </div>
       </section>
     )
   }
@@ -147,21 +157,30 @@ function HomePage() {
 
         <FeedTabs activeTab={activeTab} onTabChange={setActiveTab} />
 
+        {/* Accessibility: Keep the tab panel relationship valid when feed loading fails. */}
         <div
-          role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 p-6 text-center dark:border-red-900 dark:bg-red-950/30"
+          id="feed-panel"
+          role="tabpanel"
+          aria-labelledby={
+            activeTab === 'all' ? 'for-you-tab' : 'following-tab'
+          }
         >
-          <p className="font-medium text-red-700 dark:text-red-300">
-            Something went wrong while loading posts.
-          </p>
-
-          <button
-            type="button"
-            onClick={() => refetch()}
-            className="mt-4 rounded-lg bg-indigo-600 px-5 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+          <div
+            role="alert"
+            className="rounded-xl border border-red-200 bg-red-50 p-6 text-center dark:border-red-900 dark:bg-red-950/30"
           >
-            Try again
-          </button>
+            <p className="font-medium text-red-700 dark:text-red-300">
+              Something went wrong while loading posts.
+            </p>
+
+            <button
+              type="button"
+              onClick={() => refetch()}
+              className="mt-4 rounded-lg bg-indigo-600 px-5 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+            >
+              Try again
+            </button>
+          </div>
         </div>
       </section>
     )
@@ -217,6 +236,7 @@ function HomePage() {
 
       <CreatePostForm />
 
+      {/* Accessibility: Associate the active feed tab with the displayed feed content. */}
       <div
         id="feed-panel"
         role="tabpanel"
@@ -251,14 +271,12 @@ function HomePage() {
           </div>
         ) : (
           <>
+            {/* Accessibility: Announce the updated result count to screen readers. */}
             <p aria-live="polite" className="mb-3 text-sm text-slate-500">
               Showing {filteredPosts.length} posts
             </p>
 
-            <PostList
-              posts={filteredPosts}
-              currentUserId={currentUser?._id}
-            />
+            <PostList posts={filteredPosts} currentUserId={currentUser?._id} />
           </>
         )}
       </div>
@@ -274,6 +292,7 @@ function HomePage() {
             {isFetchingNextPage ? 'Loading...' : 'Load More'}
           </button>
 
+          {/* Accessibility: Announce the loading state of additional feed pages. */}
           <p aria-live="polite" className="text-sm text-slate-500">
             {isFetchingNextPage ? 'Loading more posts...' : ''}
           </p>

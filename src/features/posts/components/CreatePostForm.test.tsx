@@ -145,6 +145,7 @@ describe('CreatePostForm', () => {
       ).not.toBeInTheDocument()
     })
   })
+
   it('clears the form after successful submission', async () => {
     render(<CreatePostForm />)
 
@@ -195,22 +196,28 @@ describe('CreatePostForm', () => {
     expect(textarea).toHaveValue('My post should stay')
   })
 
-  it('rejects an image with an unsupported file type', async () => {
+  it('rejects an image with an unsupported file type and associates its error with the input', async () => {
     render(<CreatePostForm />)
+
+    const imageInput = screen.getByLabelText('Choose image')
 
     const invalidImage = new File(['not an image'], 'document.txt', {
       type: 'text/plain',
     })
 
-    fireEvent.change(screen.getByLabelText('Choose image'), {
+    fireEvent.change(imageInput, {
       target: { files: [invalidImage] },
     })
 
     fireEvent.click(screen.getByRole('button', { name: 'Publish Post' }))
 
-    expect(
-      await screen.findByText('Please select a JPEG, PNG, or WebP image.'),
-    ).toBeInTheDocument()
+    const errorMessage = await screen.findByText(
+      'Please select a JPEG, PNG, or WebP image.',
+    )
+
+    expect(imageInput).toHaveAttribute('aria-invalid', 'true')
+    expect(imageInput).toHaveAttribute('aria-describedby', 'post-image-error')
+    expect(errorMessage).toHaveAttribute('id', 'post-image-error')
 
     expect(mocks.mutate).not.toHaveBeenCalled()
   })

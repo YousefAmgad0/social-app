@@ -1,9 +1,3 @@
-/**
- وظيفة الملف: يسترجع بيانات المستخدم لو فيه Token
- ، وبعدها يحدّث حالة Authentication في Redux.
- 
- */
-
 import { useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 
@@ -19,9 +13,10 @@ export function useRestoreSession() {
 
   const {
     data: user,
-    isPending,
+    isFetching,
     isError,
     error,
+    refetch,
   } = useQuery({
     queryKey: authQueryKeys.session(),
     queryFn: async () => {
@@ -40,18 +35,14 @@ export function useRestoreSession() {
 
     if (user) {
       dispatch(setStatus('authenticated'))
-      return
     }
-
-    if (isError) {
-      dispatch(setStatus('unauthenticated'))
-    }
-  }, [token, user, isError, dispatch])
+  }, [token, user, dispatch])
 
   return {
     user,
     isAuthenticated: Boolean(user),
-    isRestoring: Boolean(token) && isPending,
-    restoreError: isError ? error : null,
+    isRestoring: Boolean(token) && isFetching && !user,
+    restoreError: token && isError ? error : null,
+    retryRestore: refetch,
   }
 }

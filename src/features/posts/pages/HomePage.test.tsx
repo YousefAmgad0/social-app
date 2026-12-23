@@ -1,4 +1,3 @@
-
 import type { ReactNode } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -103,9 +102,7 @@ function renderHomePage(initialEntry = '/', children?: ReactNode) {
   function Wrapper({ children: page }: { children: ReactNode }) {
     return (
       <QueryClientProvider client={queryClient}>
-        <MemoryRouter initialEntries={[initialEntry]}>
-          {page}
-        </MemoryRouter>
+        <MemoryRouter initialEntries={[initialEntry]}>{page}</MemoryRouter>
       </QueryClientProvider>
     )
   }
@@ -128,6 +125,18 @@ function LocationDisplay() {
 describe('HomePage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+  })
+
+  it('updates the browser document title', () => {
+    document.title = 'Default Title'
+
+    mockedUseGetPosts.mockReturnValue(
+      createMockResult() as unknown as ReturnType<typeof useGetPosts>,
+    )
+
+    renderHomePage()
+
+    expect(document.title).toBe('Home | Social App')
   })
 
   it('shows skeletons while posts are loading', () => {

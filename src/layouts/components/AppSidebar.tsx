@@ -1,8 +1,11 @@
+import { useEffect, useRef, useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import { Bookmark, Compass, Home, Settings, UserRound, X } from 'lucide-react'
 
 import { useAppDispatch, useAppSelector } from '@/app/store/hooks'
 import { closeSidebar } from '@/app/store/uiSlice'
+
+const DESKTOP_MEDIA_QUERY = '(min-width: 768px)'
 
 const navigationLinks = [
   { label: 'Home', path: '/', icon: Home, end: true },
@@ -16,10 +19,44 @@ function AppSidebar() {
   const dispatch = useAppDispatch()
   const isSidebarOpen = useAppSelector((state) => state.ui.isSidebarOpen)
 
+  const [isDesktop, setIsDesktop] = useState(
+    () => window.matchMedia(DESKTOP_MEDIA_QUERY).matches,
+  )
+
+  const sidebarRef = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia(DESKTOP_MEDIA_QUERY)
+
+    // Update desktop state only when the viewport crosses the media query breakpoint.
+    function handleChange(event: MediaQueryListEvent) {
+      setIsDesktop(event.matches)
+    }
+
+    mediaQuery.addEventListener('change', handleChange)
+
+    return () => {
+      mediaQuery.removeEventListener('change', handleChange)
+    }
+  }, [])
+
+  // Accessibility: Move focus to the first navigation link when the mobile sidebar opens.
+  useEffect(() => {
+    if (!isSidebarOpen || isDesktop) return
+
+    sidebarRef.current?.querySelector<HTMLElement>('nav a[href]')?.focus()
+  }, [isSidebarOpen, isDesktop])
+
+  const isAvailable = isDesktop || isSidebarOpen
+
+  // Accessibility: Hide the closed mobile sidebar from keyboard and screen reader navigation.
   return (
     <aside
+      ref={sidebarRef}
       id="app-sidebar"
       aria-label="Main sidebar"
+      aria-hidden={!isAvailable}
+      inert={!isAvailable}
       className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-slate-200 bg-white transition-transform duration-300 dark:border-slate-800 dark:bg-slate-950 md:translate-x-0 ${
         isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
       }`}
@@ -39,7 +76,7 @@ function AppSidebar() {
           aria-label="Close navigation menu"
           className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-indigo-600 dark:hover:bg-slate-800 md:hidden"
         >
-          <X size={20} />
+          <X size={20} aria-hidden="true" />
         </button>
       </div>
 

@@ -51,7 +51,8 @@ describe('RepliesList', () => {
     mockedUseGetCommentReplies.mockReturnValue({
       data: undefined,
       isPending: false,
-      isError: false,
+      isLoadingError: false,
+      isFetchNextPageError: false,
       refetch: refetchMock,
       hasNextPage: false,
       isFetchingNextPage: false,
@@ -63,7 +64,8 @@ describe('RepliesList', () => {
     mockedUseGetCommentReplies.mockReturnValue({
       data: undefined,
       isPending: true,
-      isError: false,
+      isLoadingError: false,
+      isFetchNextPageError: false,
       refetch: refetchMock,
       hasNextPage: false,
       isFetchingNextPage: false,
@@ -79,7 +81,8 @@ describe('RepliesList', () => {
     mockedUseGetCommentReplies.mockReturnValue({
       data: undefined,
       isPending: false,
-      isError: true,
+      isLoadingError: true,
+      isFetchNextPageError: false,
       refetch: refetchMock,
       hasNextPage: false,
       isFetchingNextPage: false,
@@ -103,7 +106,8 @@ describe('RepliesList', () => {
         pages: [{ data: { replies: [] } }],
       },
       isPending: false,
-      isError: false,
+      isLoadingError: false,
+      isFetchNextPageError: false,
       refetch: refetchMock,
       hasNextPage: false,
       isFetchingNextPage: false,
@@ -137,7 +141,8 @@ describe('RepliesList', () => {
         ],
       },
       isPending: false,
-      isError: false,
+      isLoadingError: false,
+      isFetchNextPageError: false,
       refetch: refetchMock,
       hasNextPage: false,
       isFetchingNextPage: false,
@@ -156,7 +161,8 @@ describe('RepliesList', () => {
         pages: [{ data: { replies: [testReply] } }],
       },
       isPending: false,
-      isError: false,
+      isLoadingError: false,
+      isFetchNextPageError: false,
       refetch: refetchMock,
       hasNextPage: true,
       isFetchingNextPage: false,
@@ -176,7 +182,8 @@ describe('RepliesList', () => {
         pages: [{ data: { replies: [testReply] } }],
       },
       isPending: false,
-      isError: false,
+      isLoadingError: false,
+      isFetchNextPageError: false,
       refetch: refetchMock,
       hasNextPage: true,
       isFetchingNextPage: true,
@@ -186,6 +193,84 @@ describe('RepliesList', () => {
     render(<RepliesList postId="post-1" commentId="comment-1" />)
 
     expect(screen.getByRole('button', { name: 'Loading...' })).toBeDisabled()
+  })
+
+  it('shows an error when loading the next page fails', () => {
+    mockedUseGetCommentReplies.mockReturnValue({
+      data: {
+        pages: [{ data: { replies: [testReply] } }],
+      },
+      isPending: false,
+      isLoadingError: false,
+      isFetchNextPageError: true,
+      refetch: refetchMock,
+      hasNextPage: true,
+      isFetchingNextPage: false,
+      fetchNextPage: fetchNextPageMock,
+    } as unknown as ReturnType<typeof useGetCommentReplies>)
+
+    render(<RepliesList postId="post-1" commentId="comment-1" />)
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Failed to load more replies.',
+    )
+  })
+
+  it('keeps existing replies visible when loading the next page fails', () => {
+    mockedUseGetCommentReplies.mockReturnValue({
+      data: {
+        pages: [{ data: { replies: [testReply] } }],
+      },
+      isPending: false,
+      isLoadingError: false,
+      isFetchNextPageError: true,
+      refetch: refetchMock,
+      hasNextPage: true,
+      isFetchingNextPage: false,
+      fetchNextPage: fetchNextPageMock,
+    } as unknown as ReturnType<typeof useGetCommentReplies>)
+
+    render(<RepliesList postId="post-1" commentId="comment-1" />)
+
+    expect(screen.getByText('This is a test reply')).toBeInTheDocument()
+  })
+
+  it('retries loading the next page when clicking Try again', () => {
+    mockedUseGetCommentReplies.mockReturnValue({
+      data: {
+        pages: [{ data: { replies: [testReply] } }],
+      },
+      isPending: false,
+      isLoadingError: false,
+      isFetchNextPageError: true,
+      refetch: refetchMock,
+      hasNextPage: true,
+      isFetchingNextPage: false,
+      fetchNextPage: fetchNextPageMock,
+    } as unknown as ReturnType<typeof useGetCommentReplies>)
+
+    render(<RepliesList postId="post-1" commentId="comment-1" />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(fetchNextPageMock).toHaveBeenCalledOnce()
+  })
+
+  it('keeps AddReplyForm visible when loading replies fails', () => {
+    mockedUseGetCommentReplies.mockReturnValue({
+      data: undefined,
+      isPending: false,
+      isLoadingError: true,
+      isFetchNextPageError: false,
+      refetch: refetchMock,
+      hasNextPage: false,
+      isFetchingNextPage: false,
+      fetchNextPage: fetchNextPageMock,
+    } as unknown as ReturnType<typeof useGetCommentReplies>)
+
+    render(<RepliesList postId="post-1" commentId="comment-1" />)
+
+    expect(screen.getByTestId('add-reply-form')).toBeInTheDocument()
   })
 
   it('passes the correct IDs to the hook and AddReplyForm', () => {

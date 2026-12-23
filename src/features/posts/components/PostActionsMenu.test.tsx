@@ -1,4 +1,3 @@
-
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -35,8 +34,12 @@ describe('PostActionsMenu', () => {
     fireEvent.click(screen.getByRole('button', { name: 'post actions' }))
 
     expect(screen.getByRole('menu')).toBeInTheDocument()
-    expect(screen.getByRole('menuitem', { name: 'Edit post' })).toBeInTheDocument()
-    expect(screen.getByRole('menuitem', { name: 'Delete post' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('menuitem', { name: 'Edit post' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('menuitem', { name: 'Delete post' }),
+    ).toBeInTheDocument()
   })
 
   it('closes the menu when clicking outside and returns focus to the trigger', () => {
@@ -58,7 +61,9 @@ describe('PostActionsMenu', () => {
     fireEvent.click(trigger)
     expect(screen.getByRole('menu')).toBeInTheDocument()
 
-    fireEvent.pointerDown(screen.getByRole('button', { name: 'Outside button' }))
+    fireEvent.pointerDown(
+      screen.getByRole('button', { name: 'Outside button' }),
+    )
 
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
     expect(trigger).toHaveFocus()
@@ -84,6 +89,95 @@ describe('PostActionsMenu', () => {
 
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
     expect(trigger).toHaveFocus()
+  })
+
+  it('moves focus to the next item with ArrowDown', () => {
+    const buttonRef = { current: null }
+
+    render(
+      <PostActionsMenu
+        buttonRef={buttonRef}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'post actions' }))
+
+    const editItem = screen.getByRole('menuitem', { name: 'Edit post' })
+    const deleteItem = screen.getByRole('menuitem', { name: 'Delete post' })
+
+    expect(editItem).toHaveFocus()
+
+    fireEvent.keyDown(editItem, { key: 'ArrowDown' })
+
+    expect(deleteItem).toHaveFocus()
+  })
+
+  it('wraps focus to the last item with ArrowUp', () => {
+    const buttonRef = { current: null }
+
+    render(
+      <PostActionsMenu
+        buttonRef={buttonRef}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'post actions' }))
+
+    const editItem = screen.getByRole('menuitem', { name: 'Edit post' })
+    const deleteItem = screen.getByRole('menuitem', { name: 'Delete post' })
+
+    fireEvent.keyDown(editItem, { key: 'ArrowUp' })
+
+    expect(deleteItem).toHaveFocus()
+  })
+
+  it('moves focus to the first item with Home', () => {
+    const buttonRef = { current: null }
+
+    render(
+      <PostActionsMenu
+        buttonRef={buttonRef}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'post actions' }))
+
+    const editItem = screen.getByRole('menuitem', { name: 'Edit post' })
+    const deleteItem = screen.getByRole('menuitem', { name: 'Delete post' })
+
+    fireEvent.keyDown(editItem, { key: 'ArrowDown' })
+    expect(deleteItem).toHaveFocus()
+
+    fireEvent.keyDown(deleteItem, { key: 'Home' })
+
+    expect(editItem).toHaveFocus()
+  })
+
+  it('moves focus to the last item with End', () => {
+    const buttonRef = { current: null }
+
+    render(
+      <PostActionsMenu
+        buttonRef={buttonRef}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'post actions' }))
+
+    const editItem = screen.getByRole('menuitem', { name: 'Edit post' })
+    const deleteItem = screen.getByRole('menuitem', { name: 'Delete post' })
+
+    fireEvent.keyDown(editItem, { key: 'End' })
+
+    expect(deleteItem).toHaveFocus()
   })
 
   it('calls onEdit when selecting the edit action', () => {

@@ -222,14 +222,16 @@ describe('AddReplyForm', () => {
     expect(textarea).toHaveValue('My reply should stay')
   })
 
-  it('rejects an image with an unsupported file type', async () => {
+  it('rejects an image with an unsupported file type and associates its error with the input', async () => {
     render(<AddReplyForm postId="post-1" commentId="comment-1" />)
+
+    const imageInput = screen.getByLabelText('Add image')
 
     const invalidImage = new File(['not an image'], 'document.txt', {
       type: 'text/plain',
     })
 
-    fireEvent.change(screen.getByLabelText('Add image'), {
+    fireEvent.change(imageInput, {
       target: { files: [invalidImage] },
     })
 
@@ -239,9 +241,16 @@ describe('AddReplyForm', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Add Reply' }))
 
-    expect(
-      await screen.findByText('Please select a JPEG, PNG, or WebP image.'),
-    ).toBeInTheDocument()
+    const errorMessage = await screen.findByText(
+      'Please select a JPEG, PNG, or WebP image.',
+    )
+
+    const errorId = `${imageInput.id}-error`
+
+    expect(errorMessage).toBeInTheDocument()
+    expect(imageInput).toHaveAttribute('aria-invalid', 'true')
+    expect(imageInput).toHaveAttribute('aria-describedby', errorId)
+    expect(errorMessage).toHaveAttribute('id', errorId)
 
     expect(mocks.mutate).not.toHaveBeenCalled()
   })

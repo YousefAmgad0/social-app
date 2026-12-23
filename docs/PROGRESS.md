@@ -3347,11 +3347,11 @@ The existing Vite chunk-size warning (>500 kB after minification) remained. The 
 
 ## Day 24 — Performance, Accessibility & Responsive Review
 
-**Status:** In Progress.
+**Status:** Completed. Automated validation passed. Manual browser review completed, with manual Error State testing deferred.
 
-The goal of Day 24 is to review and improve the application's performance, accessibility, responsiveness, dark mode, and error handling without changing existing functionality unnecessarily.
+The goal of Day 24 was to review and improve the application's performance, accessibility, responsiveness, dark mode, and error handling without changing existing functionality unnecessarily.
 
-Work is divided into small batches. Each batch is reviewed and validated independently.
+Work was divided into small batches. Each batch was reviewed and validated independently.
 
 ### 1. Initial Audit
 
@@ -3366,7 +3366,7 @@ Reviewed the application for:
 - Dark mode consistency.
 - Error handling and route-level failures.
 
-The initial audit was source-code based. Visual behavior that requires browser testing is identified separately.
+The initial audit was source-code based. Visual behavior requiring browser testing was identified separately.
 
 ### 2. Batch 1 — Route-Level Code Splitting
 
@@ -3420,7 +3420,7 @@ Added tests verifying the service arguments and exact invalidation targets.
 **Validation:**
 
 - Targeted tests — Passed (2/2).
-- Full test suite — Passed (264/264 tests across 44 test files).
+- Full test suite at that stage — Passed (264/264 tests across 44 test files).
 
 **Git:**
 
@@ -3473,37 +3473,180 @@ Tested the image display and lightbox behavior at:
 
 The tested image interactions worked as expected.
 
-**Validation before final cleanup:**
+### 5. Batch 4 — Error Handling Improvements
 
-- Full test suite — Passed (268/268 tests across 45 test files).
+Reviewed and improved error handling across session restoration, notifications, pagination, Explore, settings, and application-level errors.
+
+Implemented:
+
+- Session restoration no longer treats temporary network or server errors as an unauthenticated session.
+- Session restoration errors are displayed with a Retry action.
+- Notification unread-count errors no longer silently become zero.
+- Notifications Page displays pending, empty, error, and retry states.
+- AppTopbar preserves cached unread-count data when a refresh fails and provides an unavailable state with retry.
+- Comments, replies, saved posts, and Explore preserve already loaded data when next-page requests fail.
+- Added next-page error feedback and Retry behavior.
+- Explore suggestions retain cached suggestions when a refresh fails.
+- Settings profile-photo upload input is disabled while uploading.
+- Successful profile-photo updates synchronize the session query cache.
+- ErrorBoundary provides a Try Again action and a Reload Page action, and supports dark mode.
+
+Added and updated tests for the affected hooks, pages, and components.
+
+### 6. Batch 5 — Accessibility Improvements
+
+Reviewed keyboard navigation, focus management, semantic structure, accessible labels, and focus indicators.
+
+Implemented:
+
+**Feed Tabs:**
+
+- ArrowRight and ArrowLeft navigation with wrapping.
+- Home and End keyboard navigation.
+- Roving `tabIndex`.
+- Appropriate tab and panel relationships.
+
+**Post Actions Menu:**
+
+- ArrowUp and ArrowDown navigation.
+- Home and End navigation.
+- Escape handling.
+- Outside-pointer handling.
+- Focus restoration after closing.
+
+**Application Topbar:**
+
+- Improved profile-menu keyboard navigation and focus handling.
+- Improved sidebar-toggle focus restoration.
+
+**Application Sidebar:**
+
+- Mobile closed sidebar uses `aria-hidden` and `inert`.
+- Opening the mobile sidebar moves focus to the first navigation link.
+- Desktop sidebar behavior remains available.
+- Added media-query handling for responsive behavior.
+
+**Forms and Settings:**
+
+- Added accessible labels for the profile-photo input.
+- Added `aria-invalid` and `aria-describedby` relationships for image validation errors in Create Post, Create Comment, and Add Reply forms.
+
+**Dialogs:**
+
+- Reviewed native `<dialog>` behavior and accessibility.
+- Added and expanded tests for Confirm, Edit Post, Edit Comment, Share Post, and Post Likes dialogs.
+
+**Focus Indicators:**
+
+Reviewed and improved visible focus indicators across interactive elements, including:
+
+- CommentCard
+- PostCard
+- NotificationsPage
+- PostDetailsPage
+- CreatePostForm
+- CreateCommentForm
+- AddReplyForm
+- FollowSuggestionsList
+
+Accessibility-related code blocks include concise comments to identify their purpose.
+
+### 7. Batch 6 — Responsive Design Review
+
+Reviewed the application's pages and responsive behavior.
+
+The manual browser review covered the application pages and responsive layouts.
+
+Verified:
+
+- No noticeable horizontal overflow during the reviewed tests.
+- No noticeable clipped or overlapping content.
+- Sidebar behavior on mobile.
+- Post content and interactive controls remain usable.
+- Page layouts remain visually usable across the tested screen sizes.
+
+No additional responsive code changes were required during this final manual review.
+
+### 8. Batch 7 — Dark Mode Review
+
+Reviewed the application's dark-mode appearance across pages and interactive components.
+
+Areas reviewed included:
+
+- Login and Signup.
+- Home and Explore.
+- Profile and Settings.
+- Post Actions Menu.
+- Dialogs.
+- ErrorBoundary and secondary status states.
+
+The final manual review confirmed that the tested pages and components were visually usable in dark mode.
+
+### 9. Automated Tests & Final Validation
+
+The final test suite covers the application features and the Day 24 improvements.
+
+**Final validation:**
+
+- `npm run test:run` — Passed (347/347 tests across 54 test files).
 - `npm run lint` — Passed.
 - `npm run build` — Passed.
-- `git diff --check` — Passed.
+- `git diff --check` — Passed with no whitespace errors.
 
-The remaining cleanup includes removing a non-asserting Escape-key test and tidying import formatting, followed by final validation and Git review.
+**Build note:**
 
-### 5. Remaining Day 24 Work
+The production build completed successfully.
 
-The following audit areas have not yet been completed:
+The main JavaScript entry bundle remains significantly smaller after route-level code splitting.
 
-- Accessibility review across all pages.
-- Responsive review of all 12 pages at the target viewport sizes.
-- Dark mode review and fixes.
-- Route-level ErrorBoundary review.
-- Error handling and session-expiry review.
-- Final review of query invalidation and image behavior.
-- Final Git review and separate commit for Batch 3.
+The final build output included:
 
-**Important:** The successful manual responsive tests in Batch 3 cover the image/lightbox work only. They do not represent a completed responsive review of all application pages.
+- Main JavaScript entry bundle: 250.60 kB.
+- Gzipped main JavaScript entry bundle: 78.24 kB.
+- Separate page and feature chunks.
 
-### 6. Day 24 Rules
+**Vitest note:**
 
-- No new dependencies without approval.
-- Preserve existing application behavior.
-- Work in small, independently validated batches.
-- Run lint, build, and relevant tests after changes.
-- Review changes before committing.
-- No push without explicit agreement.
+Vitest displayed an informational performance suggestion concerning repeated jsdom environment creation. It did not affect the test results, and no test configuration change was made.
+
+### 10. Manual Browser Testing Results
+
+The following manual checks were completed:
+
+- Responsive page review — Passed.
+- Keyboard focus indicators — Passed.
+- Feed Tabs keyboard navigation — Passed.
+- Post Actions Menu keyboard navigation — Passed.
+- Dialog focus management and closing behavior — Passed.
+- Mobile Sidebar behavior and focus restoration — Passed.
+- Dark Mode visual review — Passed.
+
+**Deferred manual test:**
+
+- Error States and Retry behavior were not manually triggered because intentionally interrupting the API connection was not desirable.
+- Error handling is covered by automated tests.
+- A manual error-state test can be performed later using a safe test environment or controlled mock responses.
+
+### 11. Git Status
+
+- Day 24 Batch 2 commit: `80b3d56 perf(posts): narrow comment query invalidation`.
+- Other Day 24 changes remain uncommitted.
+- The final Day 24 working tree contains modified files and newly added tests and hooks.
+- `git diff --check` completed without whitespace errors.
+- LF/CRLF messages are Git line-ending warnings, not whitespace errors.
+- No final Day 24 commit or push has been performed.
+
+### 12. Day 24 Conclusion
+
+Day 24's source-code review, implementation batches, automated validation, and planned manual browser checks have been completed.
+
+The only intentionally deferred verification is manually triggering Error States and Retry behavior.
+
+No additional performance optimization was introduced without profiling evidence.
+
+No new dependencies were added.
+
+Existing application behavior and the authoritative API contract were preserved.
 
 ---
 
@@ -3534,17 +3677,18 @@ The following items are intentionally postponed:
 
 ## 5. Technical Debt
 
-The following improvements were identified during the project review. They are recorded for future work and are not part of the current implementation.
+The following improvements were identified during the project review. They are recorded for future work and are not part of the current implementation unless explicitly addressed in a later milestone.
 
 ### P1 — Important Test Coverage
 
-- Add remaining Like edge-case tests: rapid Like / Unlike interactions, API failure scenarios, and non-negative likes count.
-- Expand Share and Likes Dialog tests: empty states, clipboard fallback/failure, invalid links, and loading/error states.
-- Expand Bookmark tests: empty pages, pagination failures, Bookmark-to-Saved navigation, unbookmark removal, and preserving existing data during loading or errors.
+- Reassess remaining Like edge-case coverage: rapid Like / Unlike interactions, API failure scenarios, and non-negative likes count.
+- Reassess Share and Likes Dialog coverage for empty states, clipboard fallback/failure, invalid links, and loading/error states.
+- Reassess Bookmark coverage for empty pages, pagination failures, Bookmark-to-Saved navigation, unbookmark removal, and preserving existing data during loading or errors.
 - Continue reviewing mutation hook tests whenever new mutation behavior is introduced.
 - Add manual testing with a different user account for User Profile.
 - Add further integration tests for Explore and Follow Suggestions if new behavior is introduced.
 - Add manual browser testing for Notifications, including dropdown interactions, navigation, and unread badge updates.
+- Consider safe manual verification of Error States and Retry behavior using controlled failures or a test environment.
 
 ### P2 — Maintainability & Consistency
 
@@ -3554,48 +3698,48 @@ The following improvements were identified during the project review. They are r
 - Review API type organization and endpoint documentation.
 - Reduce component responsibilities where appropriate.
 - Standardize query keys.
-- Review accessibility: labels, pressed states, dialog semantics, and keyboard navigation.
+- Continue reviewing accessibility: labels, pressed states, dialog semantics, and keyboard navigation.
 - Revisit User Posts pagination if the API starts honoring pagination parameters.
 
-**Note:** These items are deferred and should be addressed individually when needed.
+**Note:** These items are deferred and should be addressed individually when needed. Day 24 already improved several related areas, so reassess each item before implementing it again.
 
 ---
 
 ## 6. Current Project Status
 
-| Day    | Description                                                   | Status      |
-| ------ | ------------------------------------------------------------- | ----------- |
-| Day 0  | Project Audit & Planning                                      | Completed   |
-| Day 1  | Project Foundation & Authentication Setup                     | Completed   |
-| Day 2  | Session Restoration, Protected Routes & Axios Interceptors    | Completed   |
-| Day 3  | App Layout, Navigation & Theme Management                     | Completed   |
-| Day 4  | Change Password, Profile Photo Upload, Settings & Auth Review | Completed   |
-| Day 5  | Home Feed & Posts Listing                                     | Completed   |
-| Day 6  | Pagination, Feed Tabs, Refresh & Image Filter                 | Completed   |
-| Day 7  | Frontend Search, Sorting & URL State                          | Completed   |
-| Day 8  | Create Post, Image Upload & Preview                           | Completed   |
-| Day 9  | Edit Post, Delete Post & Confirmation Dialogs                 | Completed   |
-| Day 10 | Post Details Page                                             | Completed   |
-| Day 11 | Like & Unlike Posts                                           | Completed   |
-| Day 12 | View Post Likes & Share Post                                  | Completed   |
-| Day 13 | Bookmarks & Saved Posts                                       | Completed   |
-| Day 14 | Buffer — Like & Bookmark Review                               | Completed   |
-| Day 15 | View Comments, Add Comment & Pagination                       | Completed   |
-| Day 16 | Edit Comment & Delete Comment                                 | Completed   |
-| Day 17 | Like & Unlike Comment                                         | Completed   |
-| Day 18 | View Replies, Add Reply & Reply Image Upload                  | Completed   |
-| Day 19 | My Profile, User Profile & User Posts                         | Completed   |
-| Day 20 | Follow / Unfollow & Profile Counts                            | Completed   |
-| Day 21 | Explore Page & Follow Suggestions                             | Completed   |
-| Day 22 | Notifications, Unread Count & Polling                         | Completed   |
-| Day 23 | Notification Actions, Dropdown & Notifications Page           | Completed   |
-| Day 24 | Performance, Accessibility & Responsive Review                | In Progress |
+| Day    | Description                                                   | Status    |
+| ------ | ------------------------------------------------------------- | --------- |
+| Day 0  | Project Audit & Planning                                      | Completed |
+| Day 1  | Project Foundation & Authentication Setup                     | Completed |
+| Day 2  | Session Restoration, Protected Routes & Axios Interceptors    | Completed |
+| Day 3  | App Layout, Navigation & Theme Management                     | Completed |
+| Day 4  | Change Password, Profile Photo Upload, Settings & Auth Review | Completed |
+| Day 5  | Home Feed & Posts Listing                                     | Completed |
+| Day 6  | Pagination, Feed Tabs, Refresh & Image Filter                 | Completed |
+| Day 7  | Frontend Search, Sorting & URL State                          | Completed |
+| Day 8  | Create Post, Image Upload & Preview                           | Completed |
+| Day 9  | Edit Post, Delete Post & Confirmation Dialogs                 | Completed |
+| Day 10 | Post Details Page                                             | Completed |
+| Day 11 | Like & Unlike Posts                                           | Completed |
+| Day 12 | View Post Likes & Share Post                                  | Completed |
+| Day 13 | Bookmarks & Saved Posts                                       | Completed |
+| Day 14 | Buffer — Like & Bookmark Review                               | Completed |
+| Day 15 | View Comments, Add Comment & Pagination                       | Completed |
+| Day 16 | Edit Comment & Delete Comment                                 | Completed |
+| Day 17 | Like & Unlike Comment                                         | Completed |
+| Day 18 | View Replies, Add Reply & Reply Image Upload                  | Completed |
+| Day 19 | My Profile, User Profile & User Posts                         | Completed |
+| Day 20 | Follow / Unfollow & Profile Counts                            | Completed |
+| Day 21 | Explore Page & Follow Suggestions                             | Completed |
+| Day 22 | Notifications, Unread Count & Polling                         | Completed |
+| Day 23 | Notification Actions, Dropdown & Notifications Page           | Completed |
+| Day 24 | Performance, Accessibility & Responsive Review                | Completed |
 
 **Latest milestone:** Day 24 — Performance, Accessibility & Responsive Review.
 
-**Project status:** Days 0–23 are implemented and completed. Day 24 is currently in progress.
+**Project status:** Days 0–24 are implemented and completed. Some optional and API-dependent work remains deferred.
 
-**Latest confirmed validation:**
+### Latest Confirmed Validation
 
 - Day 20 full test suite: 182/182 tests passed across 31 test files.
 - Day 20 lint and build: Passed.
@@ -3613,27 +3757,35 @@ The following improvements were identified during the project review. They are r
 - Day 24 Batch 2 full test suite: 264/264 tests passed across 44 test files.
 - Day 24 Batch 3 full test suite: 268/268 tests passed across 45 test files.
 - Day 24 Batch 3 lint and build: Passed.
-- Day 24 Batch 3 `git diff --check`: Passed before final cleanup.
+- Day 24 final full test suite: 347/347 tests passed across 54 test files.
+- Day 24 final lint: Passed.
+- Day 24 final production build: Passed.
+- Day 24 final `git diff --check`: Passed with no whitespace errors.
 
-**Build notes:**
+### Build Notes
 
 - Day 22 and Day 23 had a Vite chunk-size warning (>500 kB after minification).
 - Day 24 Batch 1 introduced route-level code splitting.
-- The main JavaScript entry bundle decreased from 657.79 kB to 247.45 kB.
-- The gzipped main entry bundle decreased from 191.53 kB to 77.59 kB.
+- The main JavaScript entry bundle decreased from 657.79 kB to 247.45 kB in the initial comparison.
+- The gzipped main entry bundle decreased from 191.53 kB to 77.59 kB in the initial comparison.
+- The final build output reported a main JavaScript entry bundle of 250.60 kB (78.24 kB gzipped).
 - Production builds completed successfully.
 
-**Git status:**
+### Git Status
 
 - Day 20 commits were pushed successfully.
-- Day 21 commit and push status: Not yet confirmed.
-- Day 22 commit and push status: Not yet confirmed.
-- Day 23 commit and push status: Not yet confirmed.
+- Day 21 commit and push status: Not confirmed.
+- Day 22 commit and push status: Not confirmed.
+- Day 23 commit and push status: Not confirmed.
 - Day 24 Batch 2 commit: `80b3d56 perf(posts): narrow comment query invalidation`.
 - Day 24 Batch 2 push status: Not confirmed.
-- Day 24 Batch 3 commit and push status: Pending final cleanup and review.
+- Remaining Day 24 changes are currently uncommitted.
+- No final Day 24 commit or push has been performed.
+- Working tree contains the Day 24 modified files and newly added test files and `src/shared/hooks/useDocumentTitle.ts`.
+- Temporary zero-byte files created during previous terminal commands were removed.
+- `git diff --check` reports no whitespace errors. Git may display LF/CRLF conversion warnings on Windows.
 
-**Important remaining API limitations:**
+### Important Remaining API Limitations
 
 - User Posts pagination parameters were tested but ignored by the API; the current implementation uses `useQuery`.
 - The complete User Profile response for a different user has not yet been manually verified.
@@ -3643,4 +3795,10 @@ The following improvements were identified during the project review. They are r
 - No verified user-search or trending endpoint is available in the current API collection.
 - The actual last-page `nextPage: null` behavior for Notifications has not been independently verified.
 
-**API source rule:** Continue using only the authoritative `Route Academy - Route Posts API` Postman collection and user-tested Postman responses. Do not invent undocumented endpoints, parameters, request bodies, response shapes, pagination behavior, or authorization behavior.
+### API Source Rule
+
+Continue using only the authoritative `Route Academy - Route Posts API` Postman collection and user-tested Postman responses.
+
+Do not invent undocumented endpoints, parameters, request bodies, response shapes, pagination behavior, or authorization behavior.
+
+If an API detail is not documented or verified, explicitly state that it is not available in the source rather than assuming its behavior.

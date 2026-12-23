@@ -1,4 +1,3 @@
-
 import { useState } from 'react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -23,6 +22,7 @@ const mockedUseUpdateComment = vi.mocked(useUpdateComment)
 const mockedToast = vi.mocked(toast)
 
 const mutateMock = vi.fn()
+const focusMock = vi.fn()
 
 const testComment = {
   _id: 'comment-1',
@@ -41,8 +41,10 @@ const testComment = {
 } satisfies PostComment
 
 const returnFocusRef = {
-  current: null,
-}
+  current: {
+    focus: focusMock,
+  },
+} as unknown as React.RefObject<HTMLButtonElement | null>
 
 describe('EditCommentDialog', () => {
   beforeEach(() => {
@@ -91,9 +93,7 @@ describe('EditCommentDialog', () => {
       />,
     )
 
-    expect(
-      screen.getByRole('button', { name: 'Save changes' }),
-    ).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled()
   })
 
   it('submits the updated comment and shows a success toast', async () => {
@@ -231,5 +231,61 @@ describe('EditCommentDialog', () => {
     expect(await screen.findByLabelText('Comment content')).toHaveValue(
       'Updated comment content',
     )
+  })
+
+  // Accessibility: closing the dialog must restore focus to its trigger.
+  it('closes and restores focus when clicking Cancel', () => {
+    const onOpenChange = vi.fn()
+
+    render(
+      <EditCommentDialog
+        comment={testComment}
+        postId="post-1"
+        open={true}
+        onOpenChange={onOpenChange}
+        returnFocusRef={returnFocusRef}
+      />,
+    )
+
+    const dialog = screen.getByRole('dialog', { name: 'Edit comment' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(dialog).not.toHaveAttribute('open')
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+    expect(focusMock).toHaveBeenCalledTimes(1)
+  })
+
+  // Accessibility: prevent Escape from closing the dialog during submission.
+  it('prevents closing with Escape while updating is pending', () => {
+    mockedUseUpdateComment.mockReturnValue({
+      mutate: mutateMock,
+      isPending: true,
+    } as unknown as ReturnType<typeof useUpdateComment>)
+
+    render(
+      <EditCommentDialog
+        comment={testComment}
+        postId="post-1"
+        open={true}
+        onOpenChange={vi.fn()}
+        returnFocusRef={returnFocusRef}
+      />,
+    )
+
+    const dialog = screen.getByRole('dialog', { name: 'Edit comment' })
+
+    const cancelEvent = new Event('cancel', {
+      bubbles: false,
+      cancelable: true,
+    })
+
+    fireEvent(dialog, cancelEvent)
+
+    expect(cancelEvent.defaultPrevented).toBe(true)
+    expect(dialog).toHaveAttribute('open')
+
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Saving...' })).toBeDisabled()
   })
 })

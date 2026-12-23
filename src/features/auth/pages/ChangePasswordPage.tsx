@@ -1,4 +1,3 @@
-
 import { Link, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -9,8 +8,11 @@ import {
   changePasswordSchema,
   type ChangePasswordFormValues,
 } from '@/features/auth/schemas/changePasswordSchema'
+import useDocumentTitle from '@/shared/hooks/useDocumentTitle'
 
 function ChangePasswordPage() {
+  useDocumentTitle('Change Password')
+
   const navigate = useNavigate()
   const changePasswordMutation = useChangePassword()
 

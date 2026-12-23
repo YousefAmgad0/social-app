@@ -1,4 +1,3 @@
-
 import AddReplyForm from '@/features/posts/components/AddReplyForm'
 import ReplyCard from '@/features/posts/components/ReplyCard'
 import { useGetCommentReplies } from '@/features/posts/hooks/useGetCommentReplies'
@@ -12,10 +11,11 @@ function RepliesList({ postId, commentId }: RepliesListProps) {
   const {
     data,
     isPending,
-    isError,
+    isLoadingError,
     refetch,
     hasNextPage,
     isFetchingNextPage,
+    isFetchNextPageError,
     fetchNextPage,
   } = useGetCommentReplies(postId, commentId, true)
 
@@ -48,7 +48,7 @@ function RepliesList({ postId, commentId }: RepliesListProps) {
         </div>
       )}
 
-      {isError && (
+      {isLoadingError && (
         <div className="space-y-3">
           <p role="alert" className="text-sm text-red-600 dark:text-red-400">
             Failed to load replies. Please try again.
@@ -64,7 +64,7 @@ function RepliesList({ postId, commentId }: RepliesListProps) {
         </div>
       )}
 
-      {!isPending && !isError && replies.length === 0 && (
+      {!isPending && !isLoadingError && replies.length === 0 && (
         <p className="rounded-lg border border-dashed border-slate-300 px-4 py-4 text-center text-sm text-slate-500 dark:border-slate-600 dark:text-slate-400">
           No replies yet. Be the first to reply.
         </p>
@@ -80,7 +80,24 @@ function RepliesList({ postId, commentId }: RepliesListProps) {
         </ul>
       )}
 
-      {hasNextPage && (
+      {isFetchNextPageError && (
+        <div className="space-y-3">
+          <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+            Failed to load more replies.
+          </p>
+
+          <button
+            type="button"
+            onClick={() => void fetchNextPage()}
+            disabled={isFetchingNextPage}
+            className="rounded-lg border border-indigo-600 px-4 py-2 text-sm font-medium text-indigo-600 transition-colors hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 dark:text-indigo-400 dark:hover:bg-slate-700"
+          >
+            {isFetchingNextPage ? 'Retrying...' : 'Try again'}
+          </button>
+        </div>
+      )}
+
+      {hasNextPage && !isFetchNextPageError && (
         <div className="text-center">
           <button
             type="button"

@@ -8,8 +8,11 @@ import CreateCommentForm from '@/features/posts/components/CreateCommentForm'
 import PostCard from '@/features/posts/components/PostCard'
 import PostCardSkeleton from '@/features/posts/components/PostCardSkeleton'
 import { useGetPost } from '@/features/posts/hooks/useGetPost'
+import useDocumentTitle from '@/shared/hooks/useDocumentTitle'
 
 function PostDetailsPage() {
+  useDocumentTitle('Post Details')
+
   const { postId } = useParams<{ postId: string }>()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -30,19 +33,19 @@ function PostDetailsPage() {
 
   if (isPending) {
     return (
-      <main className="mx-auto max-w-2xl space-y-4 p-4">
+      <div className="mx-auto max-w-2xl space-y-4 p-4">
         <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
           Post Details
         </h1>
 
         <PostCardSkeleton />
-      </main>
+      </div>
     )
   }
 
   if (isError && isNotFound) {
     return (
-      <main className="mx-auto max-w-2xl space-y-4 p-4">
+      <div className="mx-auto max-w-2xl space-y-4 p-4">
         <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
           Post not found
         </h1>
@@ -57,13 +60,13 @@ function PostDetailsPage() {
         >
           Back to Home
         </Link>
-      </main>
+      </div>
     )
   }
 
   if (isError || !post) {
     return (
-      <main className="mx-auto max-w-2xl space-y-4 p-4">
+      <div className="mx-auto max-w-2xl space-y-4 p-4">
         <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
           Unable to load post
         </h1>
@@ -82,16 +85,16 @@ function PostDetailsPage() {
 
         <Link
           to="/"
-          className="ml-3 text-sm font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+          className="ml-3 text-sm font-medium text-indigo-600 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 dark:text-indigo-400"
         >
           Back to Home
         </Link>
-      </main>
+      </div>
     )
   }
 
   return (
-    <main className="mx-auto max-w-2xl space-y-4 p-4">
+    <div className="mx-auto max-w-2xl space-y-4 p-4">
       <header className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
           Post Details
@@ -99,7 +102,7 @@ function PostDetailsPage() {
 
         <Link
           to="/"
-          className="text-sm font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+          className="text-sm font-medium text-indigo-600 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 dark:text-indigo-400"
         >
           Back to Home
         </Link>
@@ -117,7 +120,7 @@ function PostDetailsPage() {
           <CreateCommentForm postId={postId} />
         </>
       )}
-    </main>
+    </div>
   )
 }
 

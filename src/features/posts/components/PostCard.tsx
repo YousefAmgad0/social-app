@@ -257,7 +257,7 @@ function PostCard({ post, currentUserId, onPostDeleted }: PostCardProps) {
             onClick={handleLike}
             disabled={!currentUserId || likePostMutation.isPending}
             aria-pressed={isLiked}
-            className={`font-medium transition hover:text-indigo-600 disabled:cursor-not-allowed disabled:opacity-60 ${
+            className={`font-medium transition hover:text-indigo-600 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
               isLiked
                 ? 'text-indigo-600 dark:text-indigo-400'
                 : 'text-slate-500 dark:text-slate-400'

@@ -1,4 +1,3 @@
-
 import { useEffect, useId, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -110,9 +109,7 @@ function AddReplyForm({ postId, commentId }: AddReplyFormProps) {
           placeholder="Write a reply..."
           {...register('content')}
           aria-invalid={Boolean(errors.content)}
-          aria-describedby={
-            errors.content ? `${id}-content-error` : undefined
-          }
+          aria-describedby={errors.content ? `${id}-content-error` : undefined}
           className="w-full resize-y rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm outline-none transition placeholder:text-slate-400 focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500/20 dark:border-slate-600 dark:bg-slate-900 dark:text-white"
         />
 
@@ -138,7 +135,7 @@ function AddReplyForm({ postId, commentId }: AddReplyFormProps) {
           <button
             type="button"
             onClick={handleRemoveImage}
-            className="absolute right-2 top-2 rounded-full bg-black/70 px-3 py-1 text-sm text-white transition hover:bg-black"
+            className="absolute right-2 top-2 rounded-full bg-black/70 px-3 py-1 text-sm text-white transition hover:bg-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
           >
             Remove image
           </button>
@@ -146,24 +143,33 @@ function AddReplyForm({ postId, commentId }: AddReplyFormProps) {
       )}
 
       <div>
-        <label
-          htmlFor={`${id}-image`}
-          className="block w-fit cursor-pointer rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-700"
-        >
-          Add image
-        </label>
-
+        {/* Accessibility: Expose image validation state and feedback to assistive technology. */}
         <input
           key={fileInputKey}
           id={`${id}-image`}
           type="file"
           accept={IMAGE_ACCEPT}
           onChange={handleImageChange}
-          className="sr-only"
+          aria-invalid={Boolean(errors.image)}
+          aria-describedby={errors.image ? `${id}-image-error` : undefined}
+          className="peer sr-only"
         />
 
+        {/* Accessibility: Show keyboard focus on the label when its hidden file input receives focus. */}
+        <label
+          htmlFor={`${id}-image`}
+          className="peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-indigo-600 block w-fit cursor-pointer rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-700"
+        >
+          Add image
+        </label>
+
+        {/* Accessibility: Give the image validation message an ID referenced by the file input. */}
         {errors.image && (
-          <p role="alert" className="mt-1 text-sm text-red-600 dark:text-red-400">
+          <p
+            id={`${id}-image-error`}
+            role="alert"
+            className="mt-1 text-sm text-red-600 dark:text-red-400"
+          >
             {errors.image.message}
           </p>
         )}

@@ -185,4 +185,38 @@ describe('PostLikesDialog', () => {
 
     expect(fetchNextPageMock).toHaveBeenCalledTimes(1)
   })
+
+  // Accessibility: closing the dialog must restore focus to its trigger.
+  it('closes and restores focus when clicking Close', () => {
+    mockedUseGetPostLikes.mockReturnValue({
+      data: {
+        pages: [
+          {
+            data: {
+              likes: [],
+            },
+          },
+        ],
+      },
+      isPending: false,
+      isError: false,
+      refetch: vi.fn(),
+      fetchNextPage: vi.fn(),
+      hasNextPage: false,
+      isFetchingNextPage: false,
+      isFetchNextPageError: false,
+    } as unknown as ReturnType<typeof useGetPostLikes>)
+
+    renderPostLikesDialog()
+
+    const dialog = screen.getByRole('dialog', {
+      name: 'People who liked this post',
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close likes dialog' }))
+
+    expect(dialog).not.toHaveAttribute('open')
+    expect(onOpenChangeMock).toHaveBeenCalledWith(false)
+    expect(focusMock).toHaveBeenCalledTimes(1)
+  })
 })

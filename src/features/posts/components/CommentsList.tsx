@@ -1,4 +1,3 @@
-
 import CommentCard from '@/features/posts/components/CommentCard'
 import { useGetPostComments } from '@/features/posts/hooks/useGetPostComments'
 
@@ -15,6 +14,7 @@ function CommentsList({ postId, currentUserId }: CommentsListProps) {
     refetch,
     hasNextPage,
     isFetchingNextPage,
+    isFetchNextPageError,
     fetchNextPage,
   } = useGetPostComments(postId)
 
@@ -87,7 +87,24 @@ function CommentsList({ postId, currentUserId }: CommentsListProps) {
         </ul>
       )}
 
-      {hasNextPage && (
+      {isFetchNextPageError && (
+        <div className="space-y-3">
+          <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+            Failed to load more comments.
+          </p>
+
+          <button
+            type="button"
+            onClick={() => void fetchNextPage()}
+            disabled={isFetchingNextPage}
+            className="rounded-lg border border-indigo-600 px-4 py-2 text-sm font-medium text-indigo-600 transition-colors hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 dark:text-indigo-400 dark:hover:bg-slate-700"
+          >
+            {isFetchingNextPage ? 'Retrying...' : 'Try again'}
+          </button>
+        </div>
+      )}
+
+      {hasNextPage && !isFetchNextPageError && (
         <div className="text-center">
           <button
             type="button"

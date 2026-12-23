@@ -112,8 +112,14 @@ function AppTopbar({ user }: AppTopbarProps) {
   const isSidebarOpen = useAppSelector((state) => state.ui.isSidebarOpen)
 
   const { logout } = useLogout()
-  const { data: unreadCountData } = useUnreadCount()
-  const unreadCount = unreadCountData?.data.unreadCount ?? 0
+
+  const {
+    data: unreadCountData,
+    isError: isUnreadCountError,
+    refetch: refetchUnreadCount,
+  } = useUnreadCount()
+
+  const unreadCount = unreadCountData?.data.unreadCount
 
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false)
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false)
@@ -124,6 +130,12 @@ function AppTopbar({ user }: AppTopbarProps) {
   const profileButtonRef = useRef<HTMLButtonElement>(null)
   const profileMenuRef = useRef<HTMLDivElement>(null)
 
+  // Accessibility: Keep a reference to the control that opens the mobile sidebar.
+  const sidebarButtonRef = useRef<HTMLButtonElement>(null)
+
+  // Accessibility: Detect when the sidebar closes so focus can return to its trigger.
+  const previousSidebarOpenRef = useRef(isSidebarOpen)
+
   const notificationsQuery = useNotifications(isNotificationsOpen)
 
   const notifications =
@@ -133,6 +145,14 @@ function AppTopbar({ user }: AppTopbarProps) {
 
   const location = useLocation()
   const navigate = useNavigate()
+
+  useEffect(() => {
+    if (previousSidebarOpenRef.current && !isSidebarOpen) {
+      sidebarButtonRef.current?.focus()
+    }
+
+    previousSidebarOpenRef.current = isSidebarOpen
+  }, [isSidebarOpen])
 
   useEffect(() => {
     if (!isNotificationsOpen && !isProfileMenuOpen) {
@@ -161,6 +181,7 @@ function AppTopbar({ user }: AppTopbarProps) {
       }
     }
 
+    // Accessibility: Close open menus with Escape and restore focus to their triggers.
     function handleEscape(event: KeyboardEvent) {
       if (event.key !== 'Escape') {
         return
@@ -185,6 +206,54 @@ function AppTopbar({ user }: AppTopbarProps) {
       document.removeEventListener('keydown', handleEscape)
     }
   }, [isNotificationsOpen, isProfileMenuOpen])
+
+  // Accessibility: Move focus to the first menu item when the profile menu opens.
+  useEffect(() => {
+    if (!isProfileMenuOpen) return
+
+    profileMenuRef.current
+      ?.querySelector<HTMLElement>('[role="menuitem"]')
+      ?.focus()
+  }, [isProfileMenuOpen])
+
+  // Accessibility: Support keyboard navigation between profile menu items.
+  function handleProfileMenuKeyDown(
+    event: React.KeyboardEvent<HTMLDivElement>,
+  ) {
+    const menuItems =
+      profileMenuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]')
+
+    if (!menuItems?.length) return
+
+    const currentIndex = Array.from(menuItems).indexOf(
+      document.activeElement as HTMLElement,
+    )
+
+    if (currentIndex === -1) return
+
+    let nextIndex: number
+
+    switch (event.key) {
+      case 'ArrowDown':
+        nextIndex = (currentIndex + 1) % menuItems.length
+        break
+      case 'ArrowUp':
+        nextIndex = (currentIndex - 1 + menuItems.length) % menuItems.length
+        break
+      case 'Home':
+        nextIndex = 0
+        break
+      case 'End':
+        nextIndex = menuItems.length - 1
+        break
+      default:
+        return
+    }
+
+    event.preventDefault()
+    menuItems[nextIndex].focus()
+  }
+
   function handleLogout() {
     setIsProfileMenuOpen(false)
     logout()
@@ -197,7 +266,9 @@ function AppTopbar({ user }: AppTopbarProps) {
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95 sm:px-6">
       <div className="flex items-center gap-3">
+        {/* Accessibility: Expose the controlled sidebar and its expanded state. */}
         <button
+          ref={sidebarButtonRef}
           type="button"
           onClick={() => dispatch(toggleSidebar())}
           aria-label="Toggle navigation menu"
@@ -207,7 +278,6 @@ function AppTopbar({ user }: AppTopbarProps) {
         >
           <Menu size={21} aria-hidden="true" />
         </button>
-
         <Link
           to="/"
           className="text-lg font-bold text-indigo-600 focus-visible:outline-2 focus-visible:outline-indigo-600 md:hidden"
@@ -225,27 +295,36 @@ function AppTopbar({ user }: AppTopbarProps) {
 
       <div className="flex items-center gap-2">
         <div className="relative">
+          {/* Accessibility: Announce the unread count and dropdown state to assistive technology. */}
           <button
             ref={bellButtonRef}
             type="button"
             onClick={() => setIsNotificationsOpen((open) => !open)}
             aria-label={
-              unreadCount > 0
-                ? `${unreadCount} unread notifications`
-                : 'Notifications'
+              unreadCount === undefined
+                ? isUnreadCountError
+                  ? 'Notifications. Unread count unavailable'
+                  : 'Notifications'
+                : unreadCount > 0
+                  ? `${unreadCount} unread notifications`
+                  : 'Notifications'
             }
             aria-expanded={isNotificationsOpen}
             aria-controls="notifications-dropdown"
             title={
-              unreadCount > 0
-                ? `${unreadCount} unread notifications`
-                : 'Notifications'
+              unreadCount === undefined
+                ? isUnreadCountError
+                  ? 'Unread notification count unavailable'
+                  : 'Notifications'
+                : unreadCount > 0
+                  ? `${unreadCount} unread notifications`
+                  : 'Notifications'
             }
             className="relative rounded-lg p-2 text-slate-500 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-indigo-600 dark:text-slate-300 dark:hover:bg-slate-800"
           >
             <Bell size={20} aria-hidden="true" />
 
-            {unreadCount > 0 && (
+            {unreadCount !== undefined && unreadCount > 0 && (
               <span
                 aria-hidden="true"
                 className="absolute -right-0.5 -top-0.5 flex min-w-4 items-center justify-center rounded-full bg-red-500 px-1 py-0.5 text-[10px] font-bold leading-none text-white"
@@ -254,7 +333,6 @@ function AppTopbar({ user }: AppTopbarProps) {
               </span>
             )}
           </button>
-
           {isNotificationsOpen && (
             <div
               ref={notificationsDropdownRef}
@@ -266,12 +344,37 @@ function AppTopbar({ user }: AppTopbarProps) {
                   Notifications
                 </h2>
 
-                {unreadCount > 0 && (
+                {unreadCount !== undefined && unreadCount > 0 && (
                   <span className="text-xs font-medium text-indigo-600 dark:text-indigo-400">
                     {unreadCount} unread
                   </span>
                 )}
+
+                {isUnreadCountError && (
+                  <span className="text-xs text-red-600 dark:text-red-400">
+                    Count unavailable
+                  </span>
+                )}
               </div>
+
+              {isUnreadCountError && (
+                <div
+                  role="alert"
+                  className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 dark:border-slate-700"
+                >
+                  <p className="text-xs text-red-600 dark:text-red-400">
+                    Unable to refresh unread count.
+                  </p>
+
+                  <button
+                    type="button"
+                    onClick={() => void refetchUnreadCount()}
+                    className="shrink-0 text-xs font-medium text-indigo-600 hover:underline focus-visible:outline-2 focus-visible:outline-indigo-600 dark:text-indigo-400"
+                  >
+                    Retry
+                  </button>
+                </div>
+              )}
 
               <div className="max-h-[min(28rem,70vh)] overflow-y-auto">
                 {notificationsQuery.isPending && (
@@ -336,12 +439,13 @@ function AppTopbar({ user }: AppTopbarProps) {
         </div>
 
         <div className="relative">
+          {/* Accessibility: Identify this button as the trigger for a menu. */}
           <button
             type="button"
             ref={profileButtonRef}
             onClick={() => setIsProfileMenuOpen((open) => !open)}
             aria-label="Open profile menu"
-            aria-haspopup="true"
+            aria-haspopup="menu"
             aria-expanded={isProfileMenuOpen}
             className="flex items-center gap-2 rounded-xl p-1.5 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-indigo-600 dark:hover:bg-slate-800"
           >
@@ -361,12 +465,12 @@ function AppTopbar({ user }: AppTopbarProps) {
               {user?.name ?? 'My Account'}
             </span>
           </button>
-
           {isProfileMenuOpen && (
             <div
               ref={profileMenuRef}
               role="menu"
               aria-label="Profile menu"
+              onKeyDown={handleProfileMenuKeyDown}
               className="absolute right-0 top-12 z-50 w-56 rounded-xl border border-slate-200 bg-white p-2 shadow-xl dark:border-slate-700 dark:bg-slate-900"
             >
               <div className="border-b border-slate-200 px-3 py-2 dark:border-slate-700">

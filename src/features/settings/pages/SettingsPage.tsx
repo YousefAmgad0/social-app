@@ -4,8 +4,11 @@ import { toast } from 'sonner'
 import { useRestoreSession } from '@/features/auth/hooks/useRestoreSession'
 import { useUploadProfilePhoto } from '@/features/auth/hooks/useUploadProfilePhoto'
 import { IMAGE_ACCEPT, imageSchema } from '@/shared/schemas/imageSchema'
+import useDocumentTitle from '@/shared/hooks/useDocumentTitle'
 
 function SettingsPage() {
+  useDocumentTitle('Settings')
+
   const { user } = useRestoreSession()
 
   const [selectedPhoto, setSelectedPhoto] = useState<File | null>(null)
@@ -49,10 +52,17 @@ function SettingsPage() {
           </div>
         </div>
 
+        {/* Accessibility: Give the profile photo file input an accessible name. */}
+        <label htmlFor="profile-photo-input" className="sr-only">
+          Choose a profile photo
+        </label>
+
         <input
           key={fileInputKey}
+          id="profile-photo-input"
           type="file"
           accept={IMAGE_ACCEPT}
+          disabled={uploadMutation.isPending}
           onChange={(event) => {
             const file = event.target.files?.[0]
 
@@ -68,7 +78,7 @@ function SettingsPage() {
 
             setSelectedPhoto(file)
           }}
-          className="mt-4 block w-full text-sm text-slate-500"
+          className="mt-4 block w-full text-sm text-slate-500 disabled:cursor-not-allowed disabled:opacity-50"
         />
 
         <button

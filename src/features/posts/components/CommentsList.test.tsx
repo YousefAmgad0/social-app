@@ -41,6 +41,7 @@ function createMockResult(overrides = {}) {
     refetch: refetchMock,
     hasNextPage: false,
     isFetchingNextPage: false,
+    isFetchNextPageError: false,
     fetchNextPage: fetchNextPageMock,
     ...overrides,
   }
@@ -190,5 +191,76 @@ describe('CommentsList', () => {
     renderCommentsList()
 
     expect(screen.getByRole('button', { name: 'Loading...' })).toBeDisabled()
+  })
+
+  it('shows an error when loading the next page fails', () => {
+    mockedUseGetPostComments.mockReturnValue(
+      createMockResult({
+        data: {
+          pages: [
+            {
+              data: {
+                comments: [testComment],
+              },
+            },
+          ],
+        },
+        hasNextPage: true,
+        isFetchNextPageError: true,
+      }) as unknown as ReturnType<typeof useGetPostComments>,
+    )
+
+    renderCommentsList()
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Failed to load more comments.',
+    )
+  })
+
+  it('keeps existing comments visible when loading the next page fails', () => {
+    mockedUseGetPostComments.mockReturnValue(
+      createMockResult({
+        data: {
+          pages: [
+            {
+              data: {
+                comments: [testComment],
+              },
+            },
+          ],
+        },
+        hasNextPage: true,
+        isFetchNextPageError: true,
+      }) as unknown as ReturnType<typeof useGetPostComments>,
+    )
+
+    renderCommentsList()
+
+    expect(screen.getByText('This is my first comment')).toBeInTheDocument()
+    expect(screen.getByText('John Doe')).toBeInTheDocument()
+  })
+
+  it('retries loading the next page when clicking Try again', () => {
+    mockedUseGetPostComments.mockReturnValue(
+      createMockResult({
+        data: {
+          pages: [
+            {
+              data: {
+                comments: [testComment],
+              },
+            },
+          ],
+        },
+        hasNextPage: true,
+        isFetchNextPageError: true,
+      }) as unknown as ReturnType<typeof useGetPostComments>,
+    )
+
+    renderCommentsList()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(fetchNextPageMock).toHaveBeenCalledTimes(1)
   })
 })

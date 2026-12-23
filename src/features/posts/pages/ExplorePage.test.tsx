@@ -37,6 +37,7 @@ const createPostsResult = (overrides = {}) => ({
   },
   isPending: false,
   isError: false,
+  isFetchNextPageError: false,
   refetch: vi.fn(),
   fetchNextPage: vi.fn(),
   hasNextPage: false,
@@ -188,6 +189,45 @@ describe('ExplorePage', () => {
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(refetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows an error when refreshing suggestions fails but keeps old suggestions', () => {
+    const refetchMock = vi.fn()
+
+    mockedUseFollowSuggestions.mockReturnValue(
+      createSuggestionsResult({
+        data: {
+          success: true,
+          message: 'success',
+          data: {
+            suggestions: [testSuggestion],
+          },
+          meta: {
+            pagination: {
+              currentPage: 1,
+              limit: 10,
+              total: 1,
+              numberOfPages: 1,
+              nextPage: null,
+            },
+          },
+        },
+        isError: true,
+        refetch: refetchMock,
+      }) as unknown as ReturnType<typeof useFollowSuggestions>,
+    )
+
+    renderExplorePage()
+
+    expect(screen.getByText('Ahmed Ali')).toBeInTheDocument()
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Unable to refresh suggestions. Showing previously loaded suggestions.',
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
 
     expect(refetchMock).toHaveBeenCalledTimes(1)
   })
@@ -353,6 +393,84 @@ describe('ExplorePage', () => {
 
     expect(screen.getByRole('button', { name: 'Loading...' })).toBeDisabled()
     expect(screen.getByText('Loading more posts...')).toBeInTheDocument()
+  })
+
+  it('shows an error when loading the next posts page fails', () => {
+    mockedUseGetPosts.mockReturnValue(
+      createPostsResult({
+        data: {
+          pages: [
+            {
+              data: {
+                posts: [testPost],
+              },
+            },
+          ],
+        },
+        isError: true,
+        isFetchNextPageError: true,
+        hasNextPage: true,
+      }) as unknown as ReturnType<typeof useGetPosts>,
+    )
+
+    renderExplorePage()
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Failed to load more posts.',
+    )
+  })
+
+  it('keeps previously loaded posts visible when loading the next page fails', () => {
+    mockedUseGetPosts.mockReturnValue(
+      createPostsResult({
+        data: {
+          pages: [
+            {
+              data: {
+                posts: [testPost],
+              },
+            },
+          ],
+        },
+        isError: true,
+        isFetchNextPageError: true,
+        hasNextPage: true,
+      }) as unknown as ReturnType<typeof useGetPosts>,
+    )
+
+    renderExplorePage()
+
+    expect(
+      screen.getByText('Exploring React with TypeScript'),
+    ).toBeInTheDocument()
+  })
+
+  it('retries loading the next posts page when clicking Try again', () => {
+    const fetchNextPageMock = vi.fn()
+
+    mockedUseGetPosts.mockReturnValue(
+      createPostsResult({
+        data: {
+          pages: [
+            {
+              data: {
+                posts: [testPost],
+              },
+            },
+          ],
+        },
+        isError: true,
+        isFetchNextPageError: true,
+        hasNextPage: true,
+        fetchNextPage: fetchNextPageMock,
+      }) as unknown as ReturnType<typeof useGetPosts>,
+    )
+
+    renderExplorePage()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(fetchNextPageMock).toHaveBeenCalledTimes(1)
   })
 
   it('does not call Follow mutation again while a follow request is pending', () => {

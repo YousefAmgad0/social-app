@@ -11,6 +11,9 @@ import type { Notification } from '@/features/notifications/types/notification.t
 const mockDispatch = vi.fn()
 const mockLogout = vi.fn()
 const mockUseNotifications = vi.hoisted(() => vi.fn())
+const mockState = vi.hoisted(() => ({
+  isSidebarOpen: false,
+}))
 
 vi.mock('@/features/notifications/hooks/useNotifications', () => ({
   useNotifications: mockUseNotifications,
@@ -26,7 +29,7 @@ vi.mock('@/app/store/hooks', () => ({
     selector({
       ui: {
         theme: 'light',
-        isSidebarOpen: false,
+        isSidebarOpen: mockState.isSidebarOpen,
       },
     }),
 }))
@@ -103,6 +106,7 @@ function setNotifications(notifications: Notification[] = []) {
     refetch: vi.fn(),
   } as unknown as ReturnType<typeof useNotifications>)
 }
+
 function setNotificationsLoading() {
   mockedUseNotifications.mockReturnValue({
     data: undefined,
@@ -132,7 +136,30 @@ function setUnreadCount(count: number) {
         unreadCount: count,
       },
     },
-  } as ReturnType<typeof useUnreadCount>)
+    isPending: false,
+    isError: false,
+    refetch: vi.fn(),
+  } as unknown as ReturnType<typeof useUnreadCount>)
+}
+
+function setUnreadCountError(count?: number) {
+  const refetch = vi.fn()
+
+  mockedUseUnreadCount.mockReturnValue({
+    data:
+      count === undefined
+        ? undefined
+        : {
+            data: {
+              unreadCount: count,
+            },
+          },
+    isPending: false,
+    isError: true,
+    refetch,
+  } as unknown as ReturnType<typeof useUnreadCount>)
+
+  return refetch
 }
 
 function LocationDisplay() {
@@ -155,28 +182,38 @@ function renderAppTopbar(initialEntry = '/') {
     },
   })
 
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[initialEntry]}>
-        <Routes>
-          <Route
-            path="*"
-            element={
-              <>
-                <AppTopbar />
-                <LocationDisplay />
-              </>
-            }
-          />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
+  function renderApp() {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={[initialEntry]}>
+          <Routes>
+            <Route
+              path="*"
+              element={
+                <>
+                  <AppTopbar />
+                  <LocationDisplay />
+                </>
+              }
+            />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>
+    )
+  }
+
+  const view = render(renderApp())
+
+  return {
+    ...view,
+    rerenderApp: () => view.rerender(renderApp()),
+  }
 }
 
 describe('AppTopbar', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mockState.isSidebarOpen = false
     setUnreadCount(0)
     setNotifications()
   })
@@ -269,6 +306,60 @@ describe('AppTopbar', () => {
     expect(screen.getByText('99+')).toBeInTheDocument()
   })
 
+  it('shows an unavailable state when loading the unread count fails', () => {
+    setUnreadCountError()
+
+    renderAppTopbar()
+
+    const bellButton = screen.getByRole('button', {
+      name: 'Notifications. Unread count unavailable',
+    })
+
+    expect(bellButton).toBeInTheDocument()
+
+    fireEvent.click(bellButton)
+
+    expect(screen.getByText('Count unavailable')).toBeInTheDocument()
+    expect(
+      screen.getByText('Unable to refresh unread count.'),
+    ).toBeInTheDocument()
+  })
+
+  it('keeps the cached unread count when refreshing it fails', () => {
+    setUnreadCountError(5)
+
+    renderAppTopbar()
+
+    expect(
+      screen.getByRole('button', { name: '5 unread notifications' }),
+    ).toBeInTheDocument()
+
+    expect(screen.getByText('5')).toBeInTheDocument()
+
+    fireEvent.click(
+      screen.getByRole('button', { name: '5 unread notifications' }),
+    )
+
+    expect(screen.getByText('5 unread')).toBeInTheDocument()
+    expect(screen.getByText('Count unavailable')).toBeInTheDocument()
+  })
+
+  it('retries fetching the unread count when clicking Retry', () => {
+    const refetch = setUnreadCountError()
+
+    renderAppTopbar()
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Notifications. Unread count unavailable',
+      }),
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+
+    expect(refetch).toHaveBeenCalledTimes(1)
+  })
+
   it('opens the notifications dropdown when clicking the bell', () => {
     renderAppTopbar()
 
@@ -311,6 +402,7 @@ describe('AppTopbar', () => {
     expect(screen.getByText('Sara Ahmed')).toBeInTheDocument()
     expect(screen.getByText('liked your post')).toBeInTheDocument()
   })
+
   it('displays a loading state while fetching notifications', () => {
     setNotificationsLoading()
 
@@ -346,6 +438,7 @@ describe('AppTopbar', () => {
 
     expect(screen.getByText('No notifications yet.')).toBeInTheDocument()
   })
+
   it('retries fetching notifications when clicking Retry', () => {
     const refetch = setNotificationsError()
 
@@ -412,6 +505,7 @@ describe('AppTopbar', () => {
       screen.queryByRole('heading', { name: 'Notifications' }),
     ).not.toBeInTheDocument()
   })
+
   it('fetches notifications only when the dropdown is open', () => {
     renderAppTopbar()
 
@@ -421,6 +515,7 @@ describe('AppTopbar', () => {
 
     expect(mockedUseNotifications).toHaveBeenLastCalledWith(true)
   })
+
   it('displays a maximum of five notifications', () => {
     const notifications = Array.from({ length: 6 }, (_, index) => ({
       ...notificationFixture,
@@ -443,5 +538,85 @@ describe('AppTopbar', () => {
     }
 
     expect(screen.queryByText('Actor 6')).not.toBeInTheDocument()
+  })
+
+  it('opens the profile menu and focuses the first menu item', () => {
+    renderAppTopbar()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open profile menu' }))
+
+    const menu = screen.getByRole('menu', { name: 'Profile menu' })
+    const profileLink = screen.getByRole('menuitem', { name: 'My Profile' })
+
+    expect(menu).toBeInTheDocument()
+    expect(profileLink).toHaveFocus()
+  })
+
+  it('moves focus through profile menu items with ArrowDown and ArrowUp', () => {
+    renderAppTopbar()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open profile menu' }))
+
+    const profileLink = screen.getByRole('menuitem', { name: 'My Profile' })
+    const settingsLink = screen.getByRole('menuitem', { name: 'Settings' })
+
+    fireEvent.keyDown(profileLink, { key: 'ArrowDown' })
+    expect(settingsLink).toHaveFocus()
+
+    fireEvent.keyDown(settingsLink, { key: 'ArrowUp' })
+    expect(profileLink).toHaveFocus()
+  })
+
+  it('moves focus to the first item with Home', () => {
+    renderAppTopbar()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open profile menu' }))
+
+    const profileLink = screen.getByRole('menuitem', { name: 'My Profile' })
+    const logoutButton = screen.getByRole('menuitem', { name: 'Logout' })
+
+    fireEvent.keyDown(profileLink, { key: 'End' })
+    expect(logoutButton).toHaveFocus()
+
+    fireEvent.keyDown(logoutButton, { key: 'Home' })
+    expect(profileLink).toHaveFocus()
+  })
+
+  it('closes the profile menu with Escape and restores focus to its trigger', () => {
+    renderAppTopbar()
+
+    const trigger = screen.getByRole('button', { name: 'Open profile menu' })
+
+    fireEvent.click(trigger)
+
+    expect(
+      screen.getByRole('menu', { name: 'Profile menu' }),
+    ).toBeInTheDocument()
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+
+    expect(
+      screen.queryByRole('menu', { name: 'Profile menu' }),
+    ).not.toBeInTheDocument()
+    expect(trigger).toHaveFocus()
+  })
+
+  it('restores focus to the sidebar trigger when the sidebar closes', () => {
+    const { rerenderApp } = renderAppTopbar()
+
+    const sidebarButton = screen.getByRole('button', {
+      name: 'Toggle navigation menu',
+    })
+
+    mockState.isSidebarOpen = true
+    rerenderApp()
+
+    expect(sidebarButton).toHaveAttribute('aria-expanded', 'true')
+
+    mockState.isSidebarOpen = false
+    rerenderApp()
+
+    expect(sidebarButton).toHaveAttribute('aria-expanded', 'false')
+    expect(sidebarButton).toHaveFocus()
   })
 })

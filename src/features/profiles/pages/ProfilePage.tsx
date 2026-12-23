@@ -6,8 +6,11 @@ import PostCardSkeleton from '@/features/posts/components/PostCardSkeleton'
 import PostList from '@/features/posts/components/PostList'
 import { useMyProfile } from '@/features/profiles/hooks/useMyProfile'
 import { useUserPosts } from '@/features/profiles/hooks/useUserPosts'
+import useDocumentTitle from '@/shared/hooks/useDocumentTitle'
 
 function ProfilePage() {
+    useDocumentTitle('My Profile')
+
   const {
     data: profileData,
     isPending: isProfilePending,

@@ -13,8 +13,11 @@ import ProfileHeaderSkeleton from '@/features/profiles/components/ProfileHeaderS
 import { useFollowUser } from '@/features/profiles/hooks/useFollowUser'
 import { useUserProfile } from '@/features/profiles/hooks/useUserProfile'
 import { useUserPosts } from '@/features/profiles/hooks/useUserPosts'
+import useDocumentTitle from '@/shared/hooks/useDocumentTitle'
 
 function UserProfilePage() {
+  useDocumentTitle('User Profile')
+
   const { userId } = useParams()
   const queryClient = useQueryClient()
 

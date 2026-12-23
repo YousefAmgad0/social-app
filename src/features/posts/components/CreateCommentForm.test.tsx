@@ -219,14 +219,16 @@ describe('CreateCommentForm', () => {
     expect(textarea).toHaveValue('My comment should stay')
   })
 
-  it('rejects an image with an unsupported file type', async () => {
+  it('rejects an image with an unsupported file type and associates its error with the input', async () => {
     render(<CreateCommentForm postId="post-1" />)
+
+    const imageInput = screen.getByLabelText('Choose image')
 
     const invalidImage = new File(['not an image'], 'document.txt', {
       type: 'text/plain',
     })
 
-    fireEvent.change(screen.getByLabelText('Choose image'), {
+    fireEvent.change(imageInput, {
       target: { files: [invalidImage] },
     })
 
@@ -236,9 +238,17 @@ describe('CreateCommentForm', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Add Comment' }))
 
-    expect(
-      await screen.findByText('Please select a JPEG, PNG, or WebP image.'),
-    ).toBeInTheDocument()
+    const errorMessage = await screen.findByText(
+      'Please select a JPEG, PNG, or WebP image.',
+    )
+
+    expect(errorMessage).toBeInTheDocument()
+    expect(imageInput).toHaveAttribute('aria-invalid', 'true')
+    expect(imageInput).toHaveAttribute(
+      'aria-describedby',
+      'comment-image-error',
+    )
+    expect(errorMessage).toHaveAttribute('id', 'comment-image-error')
 
     expect(mocks.mutate).not.toHaveBeenCalled()
   })

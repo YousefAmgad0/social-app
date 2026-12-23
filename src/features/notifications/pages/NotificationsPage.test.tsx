@@ -26,6 +26,8 @@ vi.mock('@/features/notifications/hooks/useMarkNotificationAsRead', () => ({
   useMarkNotificationAsRead: vi.fn(),
 }))
 
+const refetchUnreadCountMock = vi.fn()
+
 const mockedUseNotifications = vi.mocked(useNotifications)
 const mockedUseUnreadCount = vi.mocked(useUnreadCount)
 const mockedUseMarkAllNotificationsAsRead = vi.mocked(
@@ -105,19 +107,22 @@ describe('NotificationsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
 
-    mockedUseNotifications.mockReturnValue(
-      createNotificationsResult() as unknown as ReturnType<
-        typeof useNotifications
-      >,
-    )
-
     mockedUseUnreadCount.mockReturnValue({
       data: {
         data: {
           unreadCount: 2,
         },
       },
+      isPending: false,
+      isError: false,
+      refetch: refetchUnreadCountMock,
     } as unknown as ReturnType<typeof useUnreadCount>)
+
+    mockedUseNotifications.mockReturnValue(
+      createNotificationsResult() as unknown as ReturnType<
+        typeof useNotifications
+      >,
+    )
 
     mockedUseMarkAllNotificationsAsRead.mockReturnValue({
       mutate: markAllMutateMock,
@@ -243,6 +248,9 @@ describe('NotificationsPage', () => {
           unreadCount: 0,
         },
       },
+      isPending: false,
+      isError: false,
+      refetch: refetchUnreadCountMock,
     } as unknown as ReturnType<typeof useUnreadCount>)
 
     renderNotificationsPage()
@@ -312,6 +320,10 @@ describe('NotificationsPage', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Failed to load more notifications.',
     )
+
+    expect(
+      screen.queryByRole('button', { name: 'Load More' }),
+    ).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
 
@@ -387,5 +399,39 @@ describe('NotificationsPage', () => {
 
     expect(screen.getByText('Ahmed Mohamed')).toBeInTheDocument()
     expect(screen.getByText('Sara Ali')).toBeInTheDocument()
+  })
+
+  it('keeps Mark All as Read enabled when unread count loading fails', () => {
+    mockedUseUnreadCount.mockReturnValue({
+      data: undefined,
+      isPending: false,
+      isError: true,
+      refetch: refetchUnreadCountMock,
+    } as unknown as ReturnType<typeof useUnreadCount>)
+
+    renderNotificationsPage()
+
+    expect(
+      screen.getByRole('button', { name: 'Mark All as Read' }),
+    ).toBeEnabled()
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Unable to load the unread notification count.',
+    )
+  })
+
+  it('retries loading the unread notification count', () => {
+    mockedUseUnreadCount.mockReturnValue({
+      data: undefined,
+      isPending: false,
+      isError: true,
+      refetch: refetchUnreadCountMock,
+    } as unknown as ReturnType<typeof useUnreadCount>)
+
+    renderNotificationsPage()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+
+    expect(refetchUnreadCountMock).toHaveBeenCalledTimes(1)
   })
 })

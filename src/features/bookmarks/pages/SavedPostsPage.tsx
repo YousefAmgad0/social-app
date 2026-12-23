@@ -6,8 +6,11 @@ import PostList from '@/features/posts/components/PostList'
 import { useGetBookmarks } from '@/features/posts/hooks/useGetBookmarks'
 import { authQueryKeys } from '@/features/auth/queryKeys'
 import type { AuthUser } from '@/features/auth/types/auth.types'
+import useDocumentTitle from '@/shared/hooks/useDocumentTitle'
 
 function SavedPostsPage() {
+  useDocumentTitle('Saved Posts')
+
   const queryClient = useQueryClient()
 
   const currentUser = queryClient.getQueryData<AuthUser>(
@@ -23,6 +26,7 @@ function SavedPostsPage() {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
+    isFetchNextPageError,
   } = useGetBookmarks(true)
 
   const posts = useMemo(
@@ -96,13 +100,30 @@ function SavedPostsPage() {
         <PostList posts={posts} currentUserId={currentUser?._id} />
       )}
 
-      {hasNextPage && (
+      {isFetchNextPageError && (
+        <div className="flex flex-col items-center gap-2">
+          <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+            Failed to load more saved posts.
+          </p>
+
+          <button
+            type="button"
+            onClick={() => fetchNextPage()}
+            disabled={isFetchingNextPage}
+            className="rounded-lg border border-indigo-600 px-6 py-2.5 text-sm font-medium text-indigo-600 transition hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 dark:text-indigo-400 dark:hover:bg-slate-700"
+          >
+            {isFetchingNextPage ? 'Retrying...' : 'Try again'}
+          </button>
+        </div>
+      )}
+
+      {hasNextPage && !isFetchNextPageError && (
         <div className="flex flex-col items-center gap-2">
           <button
             type="button"
             onClick={() => fetchNextPage()}
             disabled={isFetchingNextPage}
-            className="rounded-lg bg-indigo-600 px-6 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+            className="rounded-lg bg-indigo-600 px-6 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-indigo-600"
           >
             {isFetchingNextPage ? 'Loading...' : 'Load More'}
           </button>

@@ -14,6 +14,7 @@ const createCommentSchema = z.object({
     .min(2, 'Comment must be at least 2 characters long.'),
   image: imageSchema.optional(),
 })
+
 type CreateCommentFormValues = z.infer<typeof createCommentSchema>
 
 interface CreateCommentFormProps {
@@ -142,7 +143,7 @@ function CreateCommentForm({ postId }: CreateCommentFormProps) {
           <button
             type="button"
             onClick={handleRemoveImage}
-            className="absolute right-2 top-2 rounded-full bg-black/70 px-3 py-1 text-sm text-white transition hover:bg-black"
+            className="absolute right-2 top-2 rounded-full bg-black/70 px-3 py-1 text-sm text-white transition hover:bg-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
           >
             Remove image
           </button>
@@ -150,24 +151,30 @@ function CreateCommentForm({ postId }: CreateCommentFormProps) {
       )}
 
       <div>
-        <label
-          htmlFor="comment-image"
-          className="block w-fit cursor-pointer rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-700"
-        >
-          Choose image
-        </label>
-
+        {/* Accessibility: Expose image validation state and feedback to assistive technology. */}
         <input
           key={fileInputKey}
           id="comment-image"
           type="file"
           accept={IMAGE_ACCEPT}
           onChange={handleImageChange}
-          className="sr-only"
+          aria-invalid={Boolean(errors.image)}
+          aria-describedby={errors.image ? 'comment-image-error' : undefined}
+          className="peer sr-only"
         />
 
+        {/* Accessibility: Show keyboard focus on the label when its hidden file input receives focus. */}
+        <label
+          htmlFor="comment-image"
+          className="block w-fit cursor-pointer rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-indigo-600 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-700"
+        >
+          Choose image
+        </label>
+
+        {/* Accessibility: Give the image validation message an ID referenced by the file input. */}
         {errors.image && (
           <p
+            id="comment-image-error"
             role="alert"
             className="mt-1 text-sm text-red-600 dark:text-red-400"
           >

@@ -10,6 +10,7 @@ import RepliesList from '@/features/posts/components/RepliesList'
 import { useDeleteComment } from '@/features/posts/hooks/useDeleteComment'
 import { useLikeComment } from '@/features/posts/hooks/useLikeComment'
 import type { PostComment } from '@/features/posts/types/post.types'
+
 interface CommentCardProps {
   comment: PostComment
   postId: string
@@ -164,7 +165,7 @@ function CommentCard({ comment, postId, currentUserId }: CommentCardProps) {
             onClick={handleLike}
             disabled={!currentUserId || likeCommentMutation.isPending}
             aria-pressed={isLiked}
-            className={`font-medium transition hover:text-indigo-600 disabled:cursor-not-allowed disabled:opacity-60 ${
+            className={`font-medium transition hover:text-indigo-600 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
               isLiked
                 ? 'text-indigo-600 dark:text-indigo-400'
                 : 'text-slate-500 dark:text-slate-400'
@@ -188,7 +189,7 @@ function CommentCard({ comment, postId, currentUserId }: CommentCardProps) {
             type="button"
             onClick={() => setIsRepliesOpen((previous) => !previous)}
             aria-expanded={isRepliesOpen}
-            className="font-medium text-indigo-600 transition hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300"
+            className="font-medium text-indigo-600 transition hover:text-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 dark:text-indigo-400 dark:hover:text-indigo-300"
           >
             {isRepliesOpen
               ? 'Hide Replies'

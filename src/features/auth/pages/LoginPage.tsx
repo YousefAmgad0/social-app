@@ -8,8 +8,11 @@ import {
   loginSchema,
   type LoginFormValues,
 } from '@/features/auth/schemas/loginSchema'
+import useDocumentTitle from '@/shared/hooks/useDocumentTitle'
 
 function LoginPage() {
+  useDocumentTitle('Login')
+
   const navigate = useNavigate()
   const loginMutation = useLogin()
 

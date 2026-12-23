@@ -56,7 +56,7 @@ function FollowSuggestionsList({
               <div className="min-w-0">
                 <Link
                   to={`/users/${suggestion._id}`}
-                  className="font-semibold hover:text-indigo-600 focus-visible:outline-2 focus-visible:outline-indigo-600"
+                  className="font-semibold hover:text-indigo-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
                 >
                   {suggestion.name}
                 </Link>

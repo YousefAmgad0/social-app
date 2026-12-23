@@ -11,8 +11,11 @@ import { useGetPosts } from '@/features/posts/hooks/useGetPosts'
 import FollowSuggestionsList from '@/features/profiles/components/FollowSuggestionsList'
 import useFollowSuggestions from '@/features/profiles/hooks/useFollowSuggestions'
 import { useFollowUser } from '@/features/profiles/hooks/useFollowUser'
+import useDocumentTitle from '@/shared/hooks/useDocumentTitle'
 
 function ExplorePage() {
+  useDocumentTitle('Explore')
+
   const queryClient = useQueryClient()
 
   const currentUser = queryClient.getQueryData<AuthUser>(
@@ -36,6 +39,7 @@ function ExplorePage() {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
+    isFetchNextPageError,
   } = useGetPosts({ source: 'all' })
 
   const suggestions = suggestionsData?.data.suggestions ?? []
@@ -84,15 +88,37 @@ function ExplorePage() {
             </div>
           </div>
         ) : (
-          <FollowSuggestionsList
-            suggestions={suggestions}
-            isPending={followMutation.isPending}
-            onFollow={(userId) => {
-              if (!followMutation.isPending) {
-                followMutation.mutate(userId)
-              }
-            }}
-          />
+          <>
+            <FollowSuggestionsList
+              suggestions={suggestions}
+              isPending={followMutation.isPending}
+              onFollow={(userId) => {
+                if (!followMutation.isPending) {
+                  followMutation.mutate(userId)
+                }
+              }}
+            />
+
+            {isSuggestionsError && suggestionsData && (
+              <div
+                role="alert"
+                className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 dark:border-red-900 dark:bg-red-950/30"
+              >
+                <p className="text-sm font-medium text-red-700 dark:text-red-300">
+                  Unable to refresh suggestions. Showing previously loaded
+                  suggestions.
+                </p>
+
+                <button
+                  type="button"
+                  onClick={() => refetchSuggestions()}
+                  className="mt-3 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                >
+                  Retry
+                </button>
+              </div>
+            )}
+          </>
         )}
       </section>
 
@@ -132,7 +158,27 @@ function ExplorePage() {
           <>
             <PostList posts={posts} currentUserId={currentUser?._id} />
 
-            {hasNextPage && (
+            {isFetchNextPageError && (
+              <div className="flex flex-col items-center gap-2">
+                <p
+                  role="alert"
+                  className="text-sm text-red-600 dark:text-red-400"
+                >
+                  Failed to load more posts.
+                </p>
+
+                <button
+                  type="button"
+                  onClick={() => fetchNextPage()}
+                  disabled={isFetchingNextPage}
+                  className="rounded-lg border border-indigo-600 px-6 py-2.5 text-sm font-medium text-indigo-600 transition hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 dark:text-indigo-400 dark:hover:bg-slate-700"
+                >
+                  {isFetchingNextPage ? 'Retrying...' : 'Try again'}
+                </button>
+              </div>
+            )}
+
+            {hasNextPage && !isFetchNextPageError && (
               <div className="flex flex-col items-center gap-2">
                 <button
                   type="button"

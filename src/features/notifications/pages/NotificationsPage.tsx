@@ -4,8 +4,11 @@ import NotificationItem from '@/features/notifications/components/NotificationIt
 import { useMarkAllNotificationsAsRead } from '@/features/notifications/hooks/useMarkAllNotificationsAsRead'
 import { useNotifications } from '@/features/notifications/hooks/useNotifications'
 import { useUnreadCount } from '@/features/notifications/hooks/useUnreadCount'
+import useDocumentTitle from '@/shared/hooks/useDocumentTitle'
 
 function NotificationsPage() {
+  useDocumentTitle('Notifications')
+
   const {
     data,
     isPending,
@@ -17,7 +20,12 @@ function NotificationsPage() {
     isFetchNextPageError,
   } = useNotifications()
 
-  const { data: unreadCountData } = useUnreadCount()
+  const {
+    data: unreadCountData,
+    isPending: isUnreadCountPending,
+    isError: isUnreadCountError,
+    refetch: refetchUnreadCount,
+  } = useUnreadCount()
   const markAllMutation = useMarkAllNotificationsAsRead()
 
   const notifications = useMemo(
@@ -25,7 +33,7 @@ function NotificationsPage() {
     [data],
   )
 
-  const unreadCount = unreadCountData?.data.unreadCount ?? 0
+  const unreadCount = unreadCountData?.data.unreadCount
 
   return (
     <section className="space-y-6">
@@ -41,7 +49,11 @@ function NotificationsPage() {
         <button
           type="button"
           onClick={() => markAllMutation.mutate()}
-          disabled={unreadCount === 0 || markAllMutation.isPending}
+          disabled={
+            isUnreadCountPending ||
+            unreadCount === 0 ||
+            markAllMutation.isPending
+          }
           className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
         >
           {markAllMutation.isPending
@@ -49,6 +61,25 @@ function NotificationsPage() {
             : 'Mark All as Read'}
         </button>
       </div>
+
+      {isUnreadCountError && (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm dark:border-red-900 dark:bg-red-950/30"
+        >
+          <p className="text-red-700 dark:text-red-300">
+            Unable to load the unread notification count.
+          </p>
+
+          <button
+            type="button"
+            onClick={() => void refetchUnreadCount()}
+            className="mt-2 font-medium text-indigo-600 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 dark:text-indigo-400"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {isPending ? (
         <p role="status" className="py-10 text-center text-slate-500">
@@ -85,6 +116,7 @@ function NotificationsPage() {
           ))}
         </div>
       )}
+
       {isFetchNextPageError && (
         <div
           role="alert"
@@ -105,7 +137,7 @@ function NotificationsPage() {
         </div>
       )}
 
-      {hasNextPage && (
+      {hasNextPage && !isFetchNextPageError && (
         <div className="flex flex-col items-center gap-2">
           <button
             type="button"

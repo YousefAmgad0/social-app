@@ -1,4 +1,3 @@
-
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
@@ -69,9 +68,7 @@ function renderSavedPostsPage() {
   } as AuthUser)
 
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={queryClient}>
-      {children}
-    </QueryClientProvider>
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   )
 
   return {
@@ -89,6 +86,7 @@ describe('SavedPostsPage', () => {
       isPending: false,
       isError: false,
       isRefetching: false,
+      isFetchNextPageError: false,
       refetch: mockRefetch,
       fetchNextPage: mockFetchNextPage,
       hasNextPage: false,
@@ -105,9 +103,11 @@ describe('SavedPostsPage', () => {
 
     renderSavedPostsPage()
 
-    expect(screen.getByRole('region', {
-      name: 'Loading saved posts',
-    })).toBeInTheDocument()
+    expect(
+      screen.getByRole('region', {
+        name: 'Loading saved posts',
+      }),
+    ).toBeInTheDocument()
 
     expect(screen.getAllByTestId('post-skeleton')).toHaveLength(3)
   })
@@ -145,6 +145,7 @@ describe('SavedPostsPage', () => {
       isPending: false,
       isError: false,
       isRefetching: false,
+      isFetchNextPageError: false,
       refetch: mockRefetch,
       hasNextPage: false,
     } as unknown as ReturnType<typeof useGetBookmarks>)
@@ -152,7 +153,9 @@ describe('SavedPostsPage', () => {
     renderSavedPostsPage()
 
     expect(screen.getByText('No saved posts yet')).toBeInTheDocument()
-    expect(screen.getByText('Posts you save will appear here.')).toBeInTheDocument()
+    expect(
+      screen.getByText('Posts you save will appear here.'),
+    ).toBeInTheDocument()
     expect(screen.queryByTestId('post-list')).not.toBeInTheDocument()
   })
 
@@ -170,6 +173,7 @@ describe('SavedPostsPage', () => {
       isPending: false,
       isError: false,
       isRefetching: false,
+      isFetchNextPageError: false,
       refetch: mockRefetch,
       fetchNextPage: mockFetchNextPage,
       hasNextPage: true,
@@ -189,6 +193,7 @@ describe('SavedPostsPage', () => {
       isPending: false,
       isError: false,
       isRefetching: false,
+      isFetchNextPageError: false,
       refetch: mockRefetch,
       fetchNextPage: mockFetchNextPage,
       hasNextPage: true,
@@ -199,6 +204,68 @@ describe('SavedPostsPage', () => {
 
     expect(screen.getByRole('button', { name: 'Loading...' })).toBeDisabled()
     expect(screen.getByText('Loading more posts...')).toBeInTheDocument()
+  })
+
+  it('shows an error when loading the next page fails', () => {
+    mockedUseGetBookmarks.mockReturnValue({
+      data: mockData,
+      isPending: false,
+      isError: false,
+      isRefetching: false,
+      isFetchNextPageError: true,
+      refetch: mockRefetch,
+      fetchNextPage: mockFetchNextPage,
+      hasNextPage: true,
+      isFetchingNextPage: false,
+    } as unknown as ReturnType<typeof useGetBookmarks>)
+
+    renderSavedPostsPage()
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Failed to load more saved posts.',
+    )
+    expect(
+      screen.queryByRole('button', { name: 'Load More' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('keeps saved posts visible when loading the next page fails', () => {
+    mockedUseGetBookmarks.mockReturnValue({
+      data: mockData,
+      isPending: false,
+      isError: false,
+      isRefetching: false,
+      isFetchNextPageError: true,
+      refetch: mockRefetch,
+      fetchNextPage: mockFetchNextPage,
+      hasNextPage: true,
+      isFetchingNextPage: false,
+    } as unknown as ReturnType<typeof useGetBookmarks>)
+
+    renderSavedPostsPage()
+
+    expect(screen.getByText('My saved post')).toBeInTheDocument()
+    expect(screen.getByTestId('post-list')).toBeInTheDocument()
+  })
+
+  it('retries loading the next page when clicking Try again', () => {
+    mockedUseGetBookmarks.mockReturnValue({
+      data: mockData,
+      isPending: false,
+      isError: false,
+      isRefetching: false,
+      isFetchNextPageError: true,
+      refetch: mockRefetch,
+      fetchNextPage: mockFetchNextPage,
+      hasNextPage: true,
+      isFetchingNextPage: false,
+    } as unknown as ReturnType<typeof useGetBookmarks>)
+
+    renderSavedPostsPage()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(mockFetchNextPage).toHaveBeenCalledOnce()
   })
 
   it('refreshes saved posts when Refresh is clicked', () => {
@@ -215,6 +282,7 @@ describe('SavedPostsPage', () => {
       isPending: false,
       isError: false,
       isRefetching: true,
+      isFetchNextPageError: false,
       refetch: mockRefetch,
       hasNextPage: false,
     } as unknown as ReturnType<typeof useGetBookmarks>)

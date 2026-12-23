@@ -8,8 +8,11 @@ import {
   signupSchema,
   type SignupFormValues,
 } from '@/features/auth/schemas/signupSchema'
+import useDocumentTitle from '@/shared/hooks/useDocumentTitle'
 
 function SignupPage() {
+  useDocumentTitle('Sign Up')
+
   const navigate = useNavigate()
   const signupMutation = useSignup()
 
