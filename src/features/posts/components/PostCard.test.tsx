@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { AxiosError } from 'axios'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -35,13 +36,16 @@ vi.mock('@/features/posts/hooks/useLikePost', () => ({
   useLikePost: () => {
     const [isPending, setIsPending] = useState(false)
 
-    function mutate(postId: string, options?: { onError?: () => void }) {
+    function mutate(
+      postId: string,
+      options?: { onError?: (error: unknown) => void },
+    ) {
       setIsPending(true)
 
       void mocks
         .likeMutation(postId)
-        .catch(() => {
-          options?.onError?.()
+        .catch((error: unknown) => {
+          options?.onError?.(error)
         })
         .finally(() => {
           setIsPending(false)
@@ -84,7 +88,9 @@ const mockedUseBookmarkPost = vi.mocked(useBookmarkPost)
 const mockedCopyToClipboard = vi.mocked(copyToClipboard)
 
 const bookmarkMutate =
-  vi.fn<(postId: string, options?: { onError?: () => void }) => void>()
+  vi.fn<
+    (postId: string, options?: { onError?: (error: unknown) => void }) => void
+  >()
 
 const testPost = {
   _id: 'post-1',
@@ -213,7 +219,7 @@ describe('PostCard', () => {
 
   it('shows an error toast when bookmarking fails', () => {
     bookmarkMutate.mockImplementation((_postId, options) => {
-      options?.onError?.()
+      options?.onError?.(new Error('Bookmark failed'))
     })
 
     render(
@@ -234,6 +240,24 @@ describe('PostCard', () => {
     expect(mocks.toastError).toHaveBeenCalledWith(
       'Failed to update bookmark. Please try again.',
     )
+  })
+
+  it('does not show a local error toast when bookmarking fails due to a network error', () => {
+    bookmarkMutate.mockImplementation((_postId, options) => {
+      options?.onError?.(
+        new AxiosError('Network Error', AxiosError.ERR_NETWORK),
+      )
+    })
+
+    render(
+      <MemoryRouter>
+        <PostCard post={testPost} />
+      </MemoryRouter>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(mocks.toastError).not.toHaveBeenCalled()
   })
 
   it('shows Like with aria-pressed false when the post is not liked', () => {
@@ -313,5 +337,27 @@ describe('PostCard', () => {
     const button = screen.getByRole('button', { name: 'Like' })
 
     expect(button.hasAttribute('disabled')).toBe(false)
+  })
+
+  it('does not show a local error toast when liking fails due to a network error', async () => {
+    mocks.likeMutation.mockRejectedValueOnce(
+      new AxiosError('Network Error', AxiosError.ERR_NETWORK),
+    )
+
+    render(
+      <MemoryRouter>
+        <PostCard post={testPost} currentUserId="user-2" />
+      </MemoryRouter>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Like' }))
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('button', { name: 'Like' }).hasAttribute('disabled'),
+      ).toBe(false)
+    })
+
+    expect(mocks.toastError).not.toHaveBeenCalled()
   })
 })

@@ -9,6 +9,7 @@ import {
   type ChangePasswordFormValues,
 } from '@/features/auth/schemas/changePasswordSchema'
 import useDocumentTitle from '@/shared/hooks/useDocumentTitle'
+import { isNetworkError } from '@/shared/lib/networkError'
 
 function ChangePasswordPage() {
   useDocumentTitle('Change Password')
@@ -40,7 +41,11 @@ function ChangePasswordPage() {
           toast.success('Password changed successfully')
           navigate('/settings', { replace: true })
         },
-        onError: () => {
+        onError: (error) => {
+          if (isNetworkError(error)) {
+            return
+          }
+
           toast.error('Failed to change password. Please try again.')
         },
       },

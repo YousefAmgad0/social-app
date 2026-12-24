@@ -9,6 +9,7 @@ import {
   type LoginFormValues,
 } from '@/features/auth/schemas/loginSchema'
 import useDocumentTitle from '@/shared/hooks/useDocumentTitle'
+import { isNetworkError } from '@/shared/lib/networkError'
 
 function LoginPage() {
   useDocumentTitle('Login')
@@ -34,7 +35,11 @@ function LoginPage() {
         toast.success('Logged in successfully')
         navigate('/', { replace: true })
       },
-      onError: () => {
+      onError: (error) => {
+        if (isNetworkError(error)) {
+          return
+        }
+
         toast.error('Login failed. Please check your credentials.')
       },
     })

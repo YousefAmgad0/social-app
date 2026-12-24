@@ -1,4 +1,3 @@
-
 import { useEffect, useId, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -9,6 +8,7 @@ import type { RefObject } from 'react'
 import { useUpdatePost } from '@/features/posts/hooks/useUpdatePost'
 import type { Post, UpdatePostInput } from '@/features/posts/types/post.types'
 import { IMAGE_ACCEPT, imageSchema } from '@/shared/schemas/imageSchema'
+import { isNetworkError } from '@/shared/lib/networkError'
 
 const editPostSchema = z.object({
   body: z.string().optional(),
@@ -152,7 +152,11 @@ function EditPostDialog({
           toast.success('Post updated successfully')
           onOpenChange(false)
         },
-        onError: () => {
+        onError: (error) => {
+          if (isNetworkError(error)) {
+            return
+          }
+
           toast.error('Failed to update post. Please try again.')
         },
       },

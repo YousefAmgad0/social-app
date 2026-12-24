@@ -15,6 +15,8 @@ import { useDeletePost } from '@/features/posts/hooks/useDeletePost'
 import { useLikePost } from '@/features/posts/hooks/useLikePost'
 import type { Post } from '@/features/posts/types/post.types'
 import { copyToClipboard } from '@/shared/lib/copyToClipboard'
+import { isNetworkError } from '@/shared/lib/networkError'
+
 interface PostCardProps {
   post: Post
   currentUserId?: string
@@ -63,7 +65,11 @@ function PostCard({ post, currentUserId, onPostDeleted }: PostCardProps) {
 
   function handleLike() {
     likePostMutation.mutate(post._id, {
-      onError: () => {
+      onError: (error) => {
+        if (isNetworkError(error)) {
+          return
+        }
+
         toast.error('Failed to update like. Please try again.')
       },
     })
@@ -71,7 +77,11 @@ function PostCard({ post, currentUserId, onPostDeleted }: PostCardProps) {
 
   function handleBookmark() {
     bookmarkPostMutation.mutate(post._id, {
-      onError: () => {
+      onError: (error) => {
+        if (isNetworkError(error)) {
+          return
+        }
+
         toast.error('Failed to update bookmark. Please try again.')
       },
     })
@@ -84,7 +94,11 @@ function PostCard({ post, currentUserId, onPostDeleted }: PostCardProps) {
         setIsDeleteOpen(false)
         onPostDeleted?.()
       },
-      onError: () => {
+      onError: (error) => {
+        if (isNetworkError(error)) {
+          return
+        }
+
         toast.error('Failed to delete post. Please try again.')
       },
     })

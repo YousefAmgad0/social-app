@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 
 import { useCreateReply } from '@/features/posts/hooks/useCreateReply'
 import { IMAGE_ACCEPT, imageSchema } from '@/shared/schemas/imageSchema'
+import { isNetworkError } from '@/shared/lib/networkError'
 
 const createReplySchema = z.object({
   content: z.string().trim().min(1, 'Reply cannot be empty.'),
@@ -89,7 +90,11 @@ function AddReplyForm({ postId, commentId }: AddReplyFormProps) {
           setImagePreview(null)
           setFileInputKey((currentKey) => currentKey + 1)
         },
-        onError: () => {
+        onError: (error) => {
+          if (isNetworkError(error)) {
+            return
+          }
+
           toast.error('Failed to add reply. Please try again.')
         },
       },

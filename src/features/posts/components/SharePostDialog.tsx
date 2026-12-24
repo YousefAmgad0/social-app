@@ -3,6 +3,7 @@ import type { FormEvent, RefObject } from 'react'
 import { AxiosError } from 'axios'
 
 import { useSharePost } from '@/features/posts/hooks/useSharePost'
+import { isNetworkError } from '@/shared/lib/networkError'
 
 export type SharePostResult = 'success' | 'already-shared' | 'error'
 
@@ -84,6 +85,11 @@ function SharePostDialog({
           dialogRef.current?.close()
         },
         onError: (error) => {
+          if (isNetworkError(error)) {
+            shareResultRef.current = null
+            return
+          }
+
           const isAlreadyShared =
             error instanceof AxiosError && error.response?.status === 409
 

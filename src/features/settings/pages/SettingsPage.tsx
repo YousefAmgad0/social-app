@@ -5,6 +5,7 @@ import { useRestoreSession } from '@/features/auth/hooks/useRestoreSession'
 import { useUploadProfilePhoto } from '@/features/auth/hooks/useUploadProfilePhoto'
 import { IMAGE_ACCEPT, imageSchema } from '@/shared/schemas/imageSchema'
 import useDocumentTitle from '@/shared/hooks/useDocumentTitle'
+import { isNetworkError } from '@/shared/lib/networkError'
 
 function SettingsPage() {
   useDocumentTitle('Settings')
@@ -92,7 +93,11 @@ function SettingsPage() {
                 setSelectedPhoto(null)
                 setFileInputKey((currentKey) => currentKey + 1)
               },
-              onError: () => {
+              onError: (error) => {
+                if (isNetworkError(error)) {
+                  return
+                }
+
                 toast.error('Failed to upload profile photo')
               },
             })

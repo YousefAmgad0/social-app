@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 
 import { notificationsQueryKeys } from '@/features/notifications/queryKeys'
 import { markAllNotificationsAsRead } from '@/features/notifications/services/notificationsService'
+import { isNetworkError } from '@/shared/lib/networkError'
 
 export function useMarkAllNotificationsAsRead() {
   const queryClient = useQueryClient()
@@ -20,7 +21,11 @@ export function useMarkAllNotificationsAsRead() {
         }),
       ]),
 
-    onError: () => {
+    onError: (error) => {
+      if (isNetworkError(error)) {
+        return
+      }
+
       toast.error('Failed to mark all notifications as read. Please try again.')
     },
   })

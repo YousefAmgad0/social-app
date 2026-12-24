@@ -5,6 +5,7 @@ import { postsQueryKeys } from '@/features/posts/queryKeys'
 import { followUser } from '@/features/profiles/services/profilesService'
 import { profileQueryKeys } from '@/features/profiles/queryKeys'
 import type { FollowSuggestionsResponse } from '@/features/profiles/types/profile.types'
+import { isNetworkError } from '@/shared/lib/networkError'
 
 const SUGGESTIONS_LIMIT = 10
 
@@ -55,7 +56,11 @@ export function useFollowUser() {
       ])
     },
 
-    onError: () => {
+    onError: (error) => {
+      if (isNetworkError(error)) {
+        return
+      }
+
       toast.error('Failed to update follow status')
     },
   })

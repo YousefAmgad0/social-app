@@ -11,6 +11,7 @@ import type {
   UpdateCommentInput,
 } from '@/features/posts/types/post.types'
 import { IMAGE_ACCEPT, imageSchema } from '@/shared/schemas/imageSchema'
+import { isNetworkError } from '@/shared/lib/networkError'
 
 const editCommentSchema = z.object({
   content: z
@@ -159,7 +160,11 @@ function EditCommentDialog({
           toast.success('Comment updated successfully')
           onOpenChange(false)
         },
-        onError: () => {
+        onError: (error) => {
+          if (isNetworkError(error)) {
+            return
+          }
+
           toast.error('Failed to update comment. Please try again.')
         },
       },

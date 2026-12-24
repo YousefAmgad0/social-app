@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 
 import { useCreateComment } from '@/features/posts/hooks/useCreateComment'
 import { IMAGE_ACCEPT, imageSchema } from '@/shared/schemas/imageSchema'
+import { isNetworkError } from '@/shared/lib/networkError'
 
 const createCommentSchema = z.object({
   content: z
@@ -88,7 +89,11 @@ function CreateCommentForm({ postId }: CreateCommentFormProps) {
           setImagePreview(null)
           setFileInputKey((currentKey) => currentKey + 1)
         },
-        onError: () => {
+        onError: (error) => {
+          if (isNetworkError(error)) {
+            return
+          }
+
           toast.error('Failed to add comment. Please try again.')
         },
       },

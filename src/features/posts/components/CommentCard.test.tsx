@@ -1,3 +1,4 @@
+import { AxiosError } from 'axios'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -431,5 +432,43 @@ describe('CommentCard', () => {
     )
 
     expect(screen.queryByTestId('replies-list')).not.toBeInTheDocument()
+  })
+  it('does not show a local error toast when liking fails due to a network error', () => {
+    likeMutateMock.mockImplementation((_variables, options) => {
+      options?.onError?.(
+        new AxiosError('Network Error', AxiosError.ERR_NETWORK),
+      )
+    })
+
+    renderCommentCard({
+      comment: testComment,
+      postId: 'post-1',
+      currentUserId: 'user-2',
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Like' }))
+
+    expect(mockedToast.error).not.toHaveBeenCalled()
+  })
+  it('does not show a local error toast when deleting fails due to a network error', () => {
+    deleteMutateMock.mockImplementation((_variables, options) => {
+      options?.onError?.(
+        new AxiosError('Network Error', AxiosError.ERR_NETWORK),
+      )
+    })
+
+    renderCommentCard({
+      comment: testComment,
+      postId: 'post-1',
+      currentUserId: 'user-1',
+    })
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Delete comment action' }),
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }))
+
+    expect(mockedToast.error).not.toHaveBeenCalled()
   })
 })

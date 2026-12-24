@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 
 import { useCreatePost } from '@/features/posts/hooks/useCreatePost'
 import { IMAGE_ACCEPT, imageSchema } from '@/shared/schemas/imageSchema'
+import { isNetworkError } from '@/shared/lib/networkError'
 
 const createPostSchema = z
   .object({
@@ -78,7 +79,11 @@ function CreatePostForm() {
         setImagePreview(null)
         setFileInputKey((currentKey) => currentKey + 1)
       },
-      onError: () => {
+      onError: (error) => {
+        if (isNetworkError(error)) {
+          return
+        }
+
         toast.error('Failed to create post. Please try again.')
       },
     })

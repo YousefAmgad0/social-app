@@ -10,6 +10,7 @@ import RepliesList from '@/features/posts/components/RepliesList'
 import { useDeleteComment } from '@/features/posts/hooks/useDeleteComment'
 import { useLikeComment } from '@/features/posts/hooks/useLikeComment'
 import type { PostComment } from '@/features/posts/types/post.types'
+import { isNetworkError } from '@/shared/lib/networkError'
 
 interface CommentCardProps {
   comment: PostComment
@@ -67,7 +68,11 @@ function CommentCard({ comment, postId, currentUserId }: CommentCardProps) {
         commentId: comment._id,
       },
       {
-        onError: () => {
+        onError: (error) => {
+          if (isNetworkError(error)) {
+            return
+          }
+
           toast.error('Failed to update comment like. Please try again.')
         },
       },
@@ -85,7 +90,11 @@ function CommentCard({ comment, postId, currentUserId }: CommentCardProps) {
           toast.success('Comment deleted successfully')
           setIsDeleteOpen(false)
         },
-        onError: () => {
+        onError: (error) => {
+          if (isNetworkError(error)) {
+            return
+          }
+
           toast.error('Failed to delete comment. Please try again.')
         },
       },

@@ -165,6 +165,38 @@ describe('SharePostDialog', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false)
   })
 
+  it('keeps the dialog open and preserves the message when offline', async () => {
+    mutateMock.mockImplementation((_variables, options) => {
+      options.onError(
+        new AxiosError('No internet connection', AxiosError.ERR_NETWORK),
+      )
+    })
+
+    renderSharePostDialog()
+
+    const dialog = screen.getByRole('dialog', { name: 'Share post' })
+    const message = 'My message to share'
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Add a message' }), {
+      target: { value: message },
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }))
+
+    await waitFor(() => {
+      expect(mutateMock).toHaveBeenCalledTimes(1)
+    })
+
+    expect(dialog).toHaveAttribute('open')
+    expect(screen.getByRole('textbox', { name: 'Add a message' })).toHaveValue(
+      message,
+    )
+
+    expect(onShareResult).not.toHaveBeenCalled()
+    expect(onOpenChange).not.toHaveBeenCalled()
+    expect(focusMock).not.toHaveBeenCalled()
+  })
+
   it('closes and restores focus when clicking Cancel', () => {
     renderSharePostDialog()
 

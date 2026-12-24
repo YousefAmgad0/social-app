@@ -9,6 +9,7 @@ import {
   type SignupFormValues,
 } from '@/features/auth/schemas/signupSchema'
 import useDocumentTitle from '@/shared/hooks/useDocumentTitle'
+import { isNetworkError } from '@/shared/lib/networkError'
 
 function SignupPage() {
   useDocumentTitle('Sign Up')
@@ -39,7 +40,11 @@ function SignupPage() {
         toast.success('Account created successfully')
         navigate('/', { replace: true })
       },
-      onError: () => {
+      onError: (error) => {
+        if (isNetworkError(error)) {
+          return
+        }
+
         toast.error('Signup failed. Please try again.')
       },
     })
