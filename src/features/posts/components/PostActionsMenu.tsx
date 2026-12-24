@@ -108,7 +108,7 @@ function PostActionsMenu({
         onClick={() => setIsOpen((current) => !current)}
         className="flex size-9 items-center justify-center rounded-full text-xl text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-white"
       >
-        <span aria-hidden="true">×</span>
+        <span aria-hidden="true">⋮</span>
       </button>
 
       {isOpen && (
