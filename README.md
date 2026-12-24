@@ -8,19 +8,21 @@ A responsive social media application built with React and TypeScript. It suppor
 
 ## Screenshots
 
-Screenshots will be added here.
+### Desktop
 
-Suggested structure:
+| Home Feed                               | Post Details                                       |
+| --------------------------------------- | -------------------------------------------------- |
+| ![Home Feed](docs/screenshots/home.png) | ![Post Details](docs/screenshots/post-details.png) |
 
-```text
-docs/
-└── screenshots/
-    ├── home-feed.png
-    ├── post-details.png
-    ├── user-profile.png
-    ├── notifications.png
-    └── mobile-view.png
-```
+| User Profile                                  | Notifications                                        |
+| --------------------------------------------- | ---------------------------------------------------- |
+| ![User Profile](docs/screenshots/profile.png) | ![Notifications](docs/screenshots/notifications.png) |
+
+### Themes & Responsive Design
+
+| Dark Mode                                    | Mobile View                                 |
+| -------------------------------------------- | ------------------------------------------- |
+| ![Dark Mode](docs/screenshots/dark-mode.png) | ![Mobile View](docs/screenshots/mobile.png) |
 
 ## Features
 
