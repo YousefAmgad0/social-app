@@ -619,4 +619,14 @@ describe('AppTopbar', () => {
     expect(sidebarButton).toHaveAttribute('aria-expanded', 'false')
     expect(sidebarButton).toHaveFocus()
   })
+  it('positions the notifications dropdown within the viewport', () => {
+    renderAppTopbar()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Notifications' }))
+
+    const dropdown = document.getElementById('notifications-dropdown')
+
+    expect(dropdown).toHaveClass('fixed', 'right-4', 'top-16')
+    expect(dropdown).not.toHaveClass('absolute', 'right-0')
+  })
 })

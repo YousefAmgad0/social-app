@@ -337,7 +337,7 @@ function AppTopbar({ user }: AppTopbarProps) {
             <div
               ref={notificationsDropdownRef}
               id="notifications-dropdown"
-              className="absolute right-0 top-12 z-50 w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900"
+              className="fixed right-4 top-16 z-50 w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900"
             >
               <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-slate-700">
                 <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
