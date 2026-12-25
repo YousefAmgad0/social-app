@@ -278,7 +278,6 @@ The application is deployed on Vercel.
 
 ## Future Improvements
 
-- Optimize the production bundle and introduce code splitting where appropriate.
 - Improve automated test coverage for remaining edge cases.
 - Add more integration and manual testing with different user accounts.
 - Revisit User Posts pagination if backend support becomes available.
